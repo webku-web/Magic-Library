@@ -28,11 +28,12 @@ Place your pixel-art PNG files inside `./assets/images/`:
 1. Open the [Firebase Console](https://console.firebase.google.com/) and click **Add project** (e.g. `magic-library`).
 2. In the left sidebar, click **Build → Realtime Database → Create Database**.
 3. Choose a region closest to your students and select **Start in test mode** (for classroom use).
-   - *(Optional)* Under **Rules**, you can scope access to `/questions`, `/rooms`, and `/settings`:
+   - *(Optional)* Under **Rules**, you can scope access to `/questions`, `/practiceQuestions`, `/rooms`, and `/settings`:
      ```json
      {
        "rules": {
          "questions": { ".read": true, ".write": true },
+         "practiceQuestions": { ".read": true, ".write": true },
          "rooms": { ".read": true, ".write": true },
          "settings": { ".read": true, ".write": true }
        }

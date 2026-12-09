@@ -489,9 +489,17 @@
     return JSON.parse(JSON.stringify(DEFAULT_GAME_DATA));
   }
 
+  /**
+   * Returns a fresh deep copy of the 7 default Quick Practice (Susun Kalimat) questions.
+   */
+  function cloneDefaultPracticeQuestions() {
+    return JSON.parse(JSON.stringify(SCRAMBLE_PRACTICE_LEVEL.questions));
+  }
+
   ML.DEFAULT_TEACHER_PIN = DEFAULT_TEACHER_PIN;
   ML.DEFAULT_GAME_DATA = DEFAULT_GAME_DATA;
   ML.STUDY_SCROLL_TOPICS = STUDY_SCROLL_TOPICS;
   ML.SCRAMBLE_PRACTICE_LEVEL = SCRAMBLE_PRACTICE_LEVEL;
   ML.cloneDefaultGameData = cloneDefaultGameData;
+  ML.cloneDefaultPracticeQuestions = cloneDefaultPracticeQuestions;
 })(window);

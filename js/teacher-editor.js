@@ -8,13 +8,15 @@
   const ML = (global.MagicLibrary = global.MagicLibrary || {});
 
   class TeacherEditor {
-    constructor({ getCurrentData, onDataSaved, showToast }) {
+    constructor({ getCurrentData, getCurrentPracticeQuestions, onDataSaved, showToast }) {
       this.getCurrentData = getCurrentData;
+      this.getCurrentPracticeQuestions = getCurrentPracticeQuestions;
       this.onDataSaved = onDataSaved;
       this.showToast = showToast;
 
       this.draftData = null;
-      this.activeLevelIndex = 0;
+      this.draftPracticeQuestions = [];
+      this.activeTab = 0; // 0..4 for Levels 1-5, or 'practice' for Quick Practice (Susun Kalimat)
 
       // DOM elements
       this.pinModal = document.getElementById('modal-teacher-pin');
@@ -105,7 +107,11 @@
 
     openEditor(currentPin) {
       this.draftData = JSON.parse(JSON.stringify(this.getCurrentData()));
-      this.activeLevelIndex = 0;
+      const currentPractice = this.getCurrentPracticeQuestions
+        ? this.getCurrentPracticeQuestions()
+        : ML.cloneDefaultPracticeQuestions();
+      this.draftPracticeQuestions = JSON.parse(JSON.stringify(currentPractice));
+      this.activeTab = 0;
       this.newPinInput.value = currentPin;
       this._hideStatus();
 
@@ -113,14 +119,14 @@
       const saveBtn = document.getElementById('btn-editor-save');
       if (mode === 'firebase') {
         saveBtn.textContent = 'SAVE TO CLOUD (FIREBASE)';
-        this.storageNote.textContent = 'Sync target: Firebase Realtime Database (Live Cloud)';
+        this.storageNote.textContent = 'Sync target: Firebase Realtime Database (questions/ & practiceQuestions/)';
       } else {
         saveBtn.textContent = 'SAVE CHANGES (LOCAL)';
         this.storageNote.textContent = 'Sync target: Local Mode (Offline Ready — saved in localStorage)';
       }
 
       this._renderTabs();
-      this._renderActiveLevelForm();
+      this._renderActiveTabForm();
       this.editorModal.classList.remove('view-hidden');
     }
 
@@ -144,7 +150,7 @@
       this.draftData.levels.forEach((lvl, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        const isActive = idx === this.activeLevelIndex;
+        const isActive = this.activeTab === idx;
         btn.className = isActive
           ? 'pixel-btn pixel-btn-gold px-3 py-2 text-[9px]'
           : 'pixel-btn pixel-btn-navy px-3 py-2 text-[9px]';
@@ -153,16 +159,142 @@
         btn.addEventListener('click', () => {
           global.playSound('click');
           this._syncCurrentFormToDraft();
-          this.activeLevelIndex = idx;
+          this.activeTab = idx;
           this._renderTabs();
-          this._renderActiveLevelForm();
+          this._renderActiveTabForm();
         });
         this.tabsContainer.appendChild(btn);
+      });
+
+      // Dedicated Quick Practice (Susun Kalimat) Tab
+      const practiceBtn = document.createElement('button');
+      practiceBtn.type = 'button';
+      const isPracticeActive = this.activeTab === 'practice';
+      practiceBtn.className = isPracticeActive
+        ? 'pixel-btn pixel-btn-gold px-3 py-2 text-[9px]'
+        : 'pixel-btn pixel-btn-cyan px-3 py-2 text-[9px]';
+      practiceBtn.textContent = `QUICK PRACTICE (${this.draftPracticeQuestions.length})`;
+      practiceBtn.title = 'Quick Practice (Susun Kalimat)';
+      practiceBtn.addEventListener('click', () => {
+        global.playSound('click');
+        this._syncCurrentFormToDraft();
+        this.activeTab = 'practice';
+        this._renderTabs();
+        this._renderActiveTabForm();
+      });
+      this.tabsContainer.appendChild(practiceBtn);
+    }
+
+    _renderActiveTabForm() {
+      if (this.activeTab === 'practice') {
+        this._renderPracticeEditorForm();
+      } else {
+        this._renderActiveLevelForm();
+      }
+    }
+
+    _renderPracticeEditorForm() {
+      const container = this.bodyContainer;
+      container.innerHTML = '';
+
+      const headerCard = document.createElement('div');
+      headerCard.className = 'bg-slate-900/90 border-2 border-amber-400/70 p-4 flex flex-wrap items-center justify-between gap-3';
+      headerCard.innerHTML = `
+        <div>
+          <div class="font-pixel text-[10px] text-amber-300 mb-1">
+            QUICK PRACTICE (SUSUN KALIMAT) — ${this.draftPracticeQuestions.length} SENTENCES
+          </div>
+          <p class="text-xs text-sky-200/90">
+            Synced to Firebase under <code class="text-amber-300">practiceQuestions/</code>. Edit, add, or delete scrambled-sentence exercises below.
+          </p>
+        </div>
+        <button id="btn-add-practice-q" type="button" class="pixel-btn pixel-btn-gold px-3.5 py-2 text-[9px]">
+          + TAMBAH SOAL
+        </button>
+      `;
+      container.appendChild(headerCard);
+
+      headerCard.querySelector('#btn-add-practice-q').addEventListener('click', () => {
+        global.playSound('click');
+        this._syncCurrentFormToDraft();
+        this.draftPracticeQuestions.push({
+          id: 'sp_' + Date.now().toString(36),
+          type: 'scramble',
+          prompt: 'Susun kata menjadi kalimat yang benar.',
+          answer: '',
+          translationHint: '',
+          hint: 'Perhatikan pola kalimat di Study Scroll lalu susun kata dengan teliti!'
+        });
+        this._renderTabs();
+        this._renderPracticeEditorForm();
+        container.scrollTop = container.scrollHeight;
+      });
+
+      if (this.draftPracticeQuestions.length === 0) {
+        const emptyCard = document.createElement('div');
+        emptyCard.className = 'p-6 text-center bg-slate-900/70 border-2 border-dashed border-sky-400/50 text-sky-200 text-sm';
+        emptyCard.textContent = 'No sentences yet. Click "+ TAMBAH SOAL" above to add a scrambled-sentence exercise!';
+        container.appendChild(emptyCard);
+        return;
+      }
+
+      this.draftPracticeQuestions.forEach((pq, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900/80 border-2 border-blue-700/80 p-4 space-y-3';
+        card.dataset.practiceIndex = String(idx);
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-pixel text-[10px] text-sky-300">SENTENCE #${idx + 1}</span>
+            <button type="button" class="btn-delete-practice-q pixel-btn pixel-btn-danger px-2.5 py-1 text-[8px]">
+              DELETE
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-amber-300 mb-1">Target English Sentence</label>
+              <input
+                type="text"
+                class="ed-pq-answer pixel-input w-full px-3 py-2 text-sm"
+                placeholder="e.g. There is a lamp on the desk"
+                value="${this._escapeAttr(pq.answer || '')}"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-sky-200 mb-1">Indonesian Meaning Hint (Artinya)</label>
+              <input
+                type="text"
+                class="ed-pq-translation pixel-input w-full px-3 py-2 text-sm"
+                placeholder="e.g. Ada lampu di atas meja."
+                value="${this._escapeAttr(pq.translationHint || '')}"
+              />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-sky-200 mb-1">Barnaby's Hint (optional)</label>
+            <input
+              type="text"
+              class="ed-pq-hint pixel-input w-full px-3 py-1.5 text-xs"
+              placeholder="Helpful tip if student answers wrong..."
+              value="${this._escapeAttr(pq.hint || '')}"
+            />
+          </div>
+        `;
+
+        card.querySelector('.btn-delete-practice-q').addEventListener('click', () => {
+          global.playSound('click');
+          this._syncCurrentFormToDraft();
+          this.draftPracticeQuestions.splice(idx, 1);
+          this._renderTabs();
+          this._renderPracticeEditorForm();
+        });
+
+        container.appendChild(card);
       });
     }
 
     _renderActiveLevelForm() {
-      const level = this.draftData.levels[this.activeLevelIndex];
+      const level = this.draftData.levels[this.activeTab];
       const container = this.bodyContainer;
       container.innerHTML = '';
 
@@ -190,7 +322,7 @@
       container.appendChild(metaCard);
 
       level.questions.forEach((q, qIdx) => {
-        const globalNum = this.activeLevelIndex * 5 + qIdx + 1;
+        const globalNum = this.activeTab * 5 + qIdx + 1;
         const qCard = document.createElement('div');
         qCard.className = 'bg-slate-900/80 border-2 border-blue-700/80 p-4 space-y-3';
         qCard.dataset.qIndex = String(qIdx);
@@ -228,7 +360,7 @@
         qCard.querySelector('.ed-q-type').addEventListener('change', (e) => {
           const newType = e.target.value;
           this._syncCurrentFormToDraft();
-          const targetQ = this.draftData.levels[this.activeLevelIndex].questions[qIdx];
+          const targetQ = this.draftData.levels[this.activeTab].questions[qIdx];
           targetQ.type = newType;
           if (newType === 'multiple_choice') {
             targetQ.options =
@@ -348,8 +480,26 @@
     }
 
     _syncCurrentFormToDraft() {
+      if (this.activeTab === 'practice') {
+        const pCards = this.bodyContainer.querySelectorAll('[data-practice-index]');
+        if (pCards.length > 0) {
+          this.draftPracticeQuestions = Array.from(pCards).map((card, idx) => {
+            const existing = this.draftPracticeQuestions[idx] || {};
+            return {
+              id: existing.id || `sp_${idx + 1}`,
+              type: 'scramble',
+              prompt: 'Susun kata menjadi kalimat yang benar.',
+              answer: card.querySelector('.ed-pq-answer').value.trim(),
+              translationHint: card.querySelector('.ed-pq-translation').value.trim(),
+              hint: card.querySelector('.ed-pq-hint').value.trim()
+            };
+          });
+        }
+        return;
+      }
+
       if (!this.draftData) return;
-      const level = this.draftData.levels[this.activeLevelIndex];
+      const level = this.draftData.levels[this.activeTab];
 
       const titleEl = document.getElementById('ed-lvl-title');
       const skillEl = document.getElementById('ed-lvl-skill');
@@ -408,13 +558,27 @@
 
     async _handleSaveToCloud() {
       this._syncCurrentFormToDraft();
+      const validPractice = this.draftPracticeQuestions.filter((pq) => String(pq.answer || '').trim().length > 0);
+      if (validPractice.length === 0) {
+        global.playSound('wrong');
+        this._showStatus('Quick Practice must have at least 1 sentence with a Target English Sentence.', true);
+        return;
+      }
+      this.draftPracticeQuestions = validPractice;
+
       try {
-        const res = await ML.dbLayer.saveGameContent(this.draftData);
+        const [res] = await Promise.all([
+          ML.dbLayer.saveGameContent(this.draftData),
+          ML.dbLayer.savePracticeQuestions(this.draftPracticeQuestions)
+        ]);
         global.playSound('levelup');
         const targetLabel = res.mode === 'firebase' ? 'Firebase Cloud' : 'Local Storage';
-        this._showStatus(`Saved all 5 levels & 25 questions to ${targetLabel}!`);
-        this.onDataSaved(this.draftData);
-        this.showToast(`Questions saved to ${targetLabel}!`);
+        this._showStatus(
+          `Saved 5 levels (25 questions) & ${this.draftPracticeQuestions.length} Quick Practice sentences to ${targetLabel}!`
+        );
+        this.onDataSaved(this.draftData, this.draftPracticeQuestions);
+        this._renderTabs();
+        this.showToast(`All questions & Quick Practice saved to ${targetLabel}!`);
       } catch (err) {
         global.playSound('wrong');
         this._showStatus(`Save failed: ${err.message}`, true);
@@ -423,18 +587,22 @@
 
     async _handleResetDefaults() {
       const confirmed = global.confirm(
-        'Reset all 5 stories and 25 questions back to the original Magic Library defaults?'
+        'Reset all 5 stories, 25 questions, and the 7 Quick Practice sentences back to defaults?'
       );
       if (!confirmed) return;
 
       this.draftData = ML.cloneDefaultGameData();
+      this.draftPracticeQuestions = ML.cloneDefaultPracticeQuestions();
       this._renderTabs();
-      this._renderActiveLevelForm();
+      this._renderActiveTabForm();
       try {
-        await ML.dbLayer.saveGameContent(this.draftData);
+        await Promise.all([
+          ML.dbLayer.saveGameContent(this.draftData),
+          ML.dbLayer.savePracticeQuestions(this.draftPracticeQuestions)
+        ]);
         global.playSound('correct');
-        this._showStatus('Restored default 5 stories and 25 questions!');
-        this.onDataSaved(this.draftData);
+        this._showStatus('Restored default 5 stories, 25 questions, and 7 Quick Practice sentences!');
+        this.onDataSaved(this.draftData, this.draftPracticeQuestions);
       } catch (err) {
         this._showStatus(`Reset locally, but cloud sync failed: ${err.message}`, true);
       }
@@ -442,7 +610,10 @@
 
     _handleExportJson() {
       this._syncCurrentFormToDraft();
-      const blob = new Blob([JSON.stringify(this.draftData, null, 2)], {
+      const exportPayload = Object.assign({}, this.draftData, {
+        practiceQuestions: this.draftPracticeQuestions
+      });
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
         type: 'application/json'
       });
       const url = URL.createObjectURL(blob);
@@ -454,7 +625,7 @@
       a.remove();
       URL.revokeObjectURL(url);
       global.playSound('click');
-      this._showStatus('Exported magic-library-questions.json!');
+      this._showStatus('Exported magic-library-questions.json (includes Quick Practice)!');
     }
 
     _handleImportJson(event) {
@@ -468,10 +639,16 @@
           if (!parsed || !Array.isArray(parsed.levels) || parsed.levels.length !== 5) {
             throw new Error('JSON must contain a "levels" array with 5 levels.');
           }
-          this.draftData = parsed;
-          this.activeLevelIndex = 0;
+          this.draftData = {
+            version: parsed.version || 1,
+            levels: parsed.levels
+          };
+          if (Array.isArray(parsed.practiceQuestions) && parsed.practiceQuestions.length > 0) {
+            this.draftPracticeQuestions = parsed.practiceQuestions;
+          }
+          this.activeTab = 0;
           this._renderTabs();
-          this._renderActiveLevelForm();
+          this._renderActiveTabForm();
           global.playSound('correct');
           this._showStatus('Imported JSON into editor! Click "SAVE" to publish.');
         } catch (err) {

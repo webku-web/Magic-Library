@@ -35,6 +35,7 @@
 
   // LocalStorage keys
   const LS_CONTENT_KEY = 'magic_library_content_v1';
+  const LS_PRACTICE_KEY = 'magic_library_practice_questions_v1';
   const LS_PIN_KEY = 'magic_library_teacher_pin_v1';
   const LS_ROOMS_KEY = 'magic_library_rooms_v1';
 
@@ -43,6 +44,7 @@
   let db = null;
   let fb = null;
   const localContentListeners = new Set();
+  const localPracticeListeners = new Set();
   const localRoomListeners = new Map();
   let storageListenerBound = false;
 
@@ -91,6 +93,10 @@
       if (event.key === LS_CONTENT_KEY) {
         const content = readLocalContent();
         localContentListeners.forEach((cb) => cb(content));
+      }
+      if (event.key === LS_PRACTICE_KEY) {
+        const practiceList = readLocalPracticeQuestions();
+        localPracticeListeners.forEach((cb) => cb(practiceList));
       }
       if (event.key === LS_ROOMS_KEY) {
         const rooms = readLocalRooms();
@@ -178,6 +184,26 @@
       localStorage.setItem(LS_CONTENT_KEY, JSON.stringify(data));
     } catch (_) {}
     localContentListeners.forEach((cb) => cb(data));
+  }
+
+  function readLocalPracticeQuestions() {
+    try {
+      const raw = localStorage.getItem(LS_PRACTICE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return normalizePracticeQuestions(parsed);
+        }
+      }
+    } catch (_) {}
+    return ML.cloneDefaultPracticeQuestions();
+  }
+
+  function writeLocalPracticeQuestions(list) {
+    try {
+      localStorage.setItem(LS_PRACTICE_KEY, JSON.stringify(list));
+    } catch (_) {}
+    localPracticeListeners.forEach((cb) => cb(list));
   }
 
   function readLocalRooms() {
@@ -304,6 +330,79 @@
       try {
         const contentRef = fb.ref(db, 'questions');
         await withTimeout(fb.set(contentRef, normalized), FIREBASE_TIMEOUT_MS);
+        return { mode: 'firebase' };
+      } catch (err) {
+        switchToLocalFallback(err.message);
+        return { mode: 'local', fallback: true };
+      }
+    }
+
+    return { mode: 'local' };
+  }
+
+  // ==========================================================================
+  // QUICK PRACTICE (SUSUN KALIMAT) SYNC — Firebase path: practiceQuestions/
+  // ==========================================================================
+  function normalizePracticeQuestions(raw) {
+    if (!raw) return ML.cloneDefaultPracticeQuestions();
+    const arr = Array.isArray(raw) ? raw : Object.values(raw);
+    const cleaned = arr
+      .filter((item) => item && String(item.answer || '').trim().length > 0)
+      .map((item, idx) => ({
+        id: item.id || `sp_${idx + 1}`,
+        type: 'scramble',
+        prompt: String(item.prompt || 'Susun kata menjadi kalimat yang benar.').trim(),
+        answer: String(item.answer || '').trim(),
+        translationHint: String(item.translationHint || '').trim(),
+        hint: String(item.hint || 'Perhatikan pola kalimat di Study Scroll lalu susun kata dengan teliti!').trim()
+      }));
+
+    return cleaned.length > 0 ? cleaned : ML.cloneDefaultPracticeQuestions();
+  }
+
+  function subscribePracticeQuestions(callback) {
+    callback(readLocalPracticeQuestions());
+
+    if (storageMode === 'firebase' && db && fb) {
+      try {
+        const practiceRef = fb.ref(db, 'practiceQuestions');
+        const unsub = fb.onValue(
+          practiceRef,
+          (snapshot) => {
+            if (snapshot.exists()) {
+              const normalized = normalizePracticeQuestions(snapshot.val());
+              try {
+                localStorage.setItem(LS_PRACTICE_KEY, JSON.stringify(normalized));
+              } catch (_) {}
+              callback(normalized);
+            } else {
+              const defaults = ML.cloneDefaultPracticeQuestions();
+              fb.set(practiceRef, defaults).catch(() => {});
+              callback(defaults);
+            }
+          },
+          (err) => {
+            console.warn('[Magic Library] Practice questions listener fallback:', err);
+          }
+        );
+        return unsub;
+      } catch (err) {
+        switchToLocalFallback(err.message);
+      }
+    }
+
+    localPracticeListeners.add(callback);
+    return () => localPracticeListeners.delete(callback);
+  }
+
+  async function savePracticeQuestions(questionsArray) {
+    const normalized = normalizePracticeQuestions(questionsArray);
+    writeLocalPracticeQuestions(normalized);
+
+    if (storageMode === 'firebase' && db && fb) {
+      try {
+        const practiceRef = fb.ref(db, 'practiceQuestions');
+        await withTimeout(fb.set(practiceRef, normalized), FIREBASE_TIMEOUT_MS);
         return { mode: 'firebase' };
       } catch (err) {
         switchToLocalFallback(err.message);
@@ -556,6 +655,8 @@
     getStorageMode,
     subscribeGameContent,
     saveGameContent,
+    subscribePracticeQuestions,
+    savePracticeQuestions,
     getTeacherPin,
     saveTeacherPin,
     createRoom,

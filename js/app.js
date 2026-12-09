@@ -12,6 +12,7 @@
   // ==========================================================================
   const state = {
     gameData: null,
+    practiceQuestions: [],
     playerName: '',
     playerId: null,
     roomCode: null, // 'SOLO' or 6-char room code
@@ -55,6 +56,7 @@
   // ==========================================================================
   function bootstrap() {
     state.gameData = ML.cloneDefaultGameData();
+    state.practiceQuestions = ML.cloneDefaultPracticeQuestions();
 
     views = {
       lobby: document.getElementById('view-lobby'),
@@ -74,8 +76,12 @@
     // 2. Initialize PIN-protected Teacher Editor immediately
     teacherEditorInstance = new ML.TeacherEditor({
       getCurrentData: () => state.gameData,
-      onDataSaved: (newData) => {
+      getCurrentPracticeQuestions: () => state.practiceQuestions,
+      onDataSaved: (newData, newPracticeQuestions) => {
         state.gameData = newData;
+        if (Array.isArray(newPracticeQuestions) && newPracticeQuestions.length > 0) {
+          state.practiceQuestions = newPracticeQuestions;
+        }
         refreshActiveViewsAfterContentUpdate();
       },
       showToast
@@ -109,6 +115,17 @@
     ML.dbLayer.subscribeGameContent((content) => {
       state.gameData = content;
       refreshActiveViewsAfterContentUpdate();
+    });
+
+    // Subscribe to live cloud/local Quick Practice (Susun Kalimat) sentences
+    ML.dbLayer.subscribePracticeQuestions((practiceList) => {
+      state.practiceQuestions = practiceList;
+      if (state.practiceMode && views.gameplay && !views.gameplay.classList.contains('view-hidden') && !state.questionAnswered) {
+        if (state.activeQuestionIndex >= state.practiceQuestions.length) {
+          state.activeQuestionIndex = 0;
+        }
+        renderCurrentQuestion(false);
+      }
     });
   }
 
@@ -838,7 +855,13 @@
   // ==========================================================================
   function getActiveLevel() {
     if (state.practiceMode) {
-      return ML.SCRAMBLE_PRACTICE_LEVEL;
+      const liveQuestions =
+        Array.isArray(state.practiceQuestions) && state.practiceQuestions.length > 0
+          ? state.practiceQuestions
+          : ML.cloneDefaultPracticeQuestions();
+      return Object.assign({}, ML.SCRAMBLE_PRACTICE_LEVEL, {
+        questions: liveQuestions
+      });
     }
     return state.gameData.levels[state.activeLevelIndex];
   }
@@ -855,14 +878,14 @@
       document.getElementById('hud-room-code').textContent = 'SOLO';
     }
 
-    const level = ML.SCRAMBLE_PRACTICE_LEVEL;
     state.practiceMode = true;
+    const level = getActiveLevel();
     state.activeQuestionIndex = 0;
     state.currentLevelScore = 0;
     state.questionResults = new Array(level.questions.length).fill(null);
     state.mobileStoryOpen = false;
 
-    document.getElementById('gp-level-badge').textContent = 'WRITING WORKSHOP • 7 SENTENCES';
+    document.getElementById('gp-level-badge').textContent = `WRITING WORKSHOP • ${level.questions.length} SENTENCES`;
     document.getElementById('gp-level-title').textContent = level.title;
     document.getElementById('gp-skill-tag').textContent = level.skillTag.toUpperCase();
     document.getElementById('gp-story-heading').textContent = 'Basic Writing Guide (Susun Kalimat)';
