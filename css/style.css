@@ -415,6 +415,117 @@ img.pixel-art {
   border: 1px solid #7DD3FC;
 }
 
+/* ==========================================================================
+   Sentence Builder (Susun Kalimat) — Answer Slot, Word Pool & Pixel Chips
+   ========================================================================== */
+.scramble-slot-box {
+  min-height: 76px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 3px dashed #FBBF24;
+  box-shadow: inset 0 0 0 2px rgba(251, 191, 36, 0.16);
+  padding: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.scramble-slot-box.scramble-correct {
+  border-style: solid;
+  border-color: #34D399;
+  background: rgba(16, 185, 129, 0.22);
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.45);
+}
+
+.scramble-slot-box.scramble-wrong {
+  border-style: solid;
+  border-color: #F87171;
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.scramble-pool-box {
+  min-height: 70px;
+  background: rgba(30, 58, 138, 0.42);
+  border: 3px solid #7DD3FC;
+  box-shadow: inset 0 0 0 2px rgba(15, 23, 42, 0.5);
+  padding: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scramble-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0F172A;
+  background: #BAE6FD;
+  border: 3px solid #0F172A;
+  box-shadow:
+    inset -2px -2px 0 0 #0284C7,
+    inset 2px 2px 0 0 #F0F9FF,
+    0 3px 0 0 #0F172A;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.08s ease, filter 0.12s ease, background-color 0.12s ease;
+}
+
+.scramble-chip:hover:not(:disabled) {
+  background: #FBBF24;
+  box-shadow:
+    inset -2px -2px 0 0 #D97706,
+    inset 2px 2px 0 0 #FEF08A,
+    0 3px 0 0 #0F172A;
+  transform: translateY(-2px);
+}
+
+.scramble-chip:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.scramble-chip:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.scramble-chip-placed {
+  background: #FEF3C7;
+  box-shadow:
+    inset -2px -2px 0 0 #D97706,
+    inset 2px 2px 0 0 #FFFFFF,
+    0 3px 0 0 #78350F;
+}
+
+/* Study Scroll Active Tab */
+.study-tab-btn {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  font-size: 0.78rem;
+  padding: 0.45rem 0.75rem;
+  border: 2px solid #78350F;
+  background: #FEF9C3;
+  color: #451A03;
+  box-shadow: 0 2px 0 0 #78350F;
+  cursor: pointer;
+  transition: transform 0.08s ease, background-color 0.12s ease;
+}
+
+.study-tab-btn:hover {
+  background: #FDE68A;
+}
+
+.study-tab-btn.study-tab-active {
+  background: #1E3A8A;
+  color: #FEF3C7;
+  border-color: #0F172A;
+  box-shadow: 0 2px 0 0 #0F172A;
+}
+
 /* Utility for hidden views */
 .view-hidden {
   display: none !important;

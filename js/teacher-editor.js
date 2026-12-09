@@ -204,6 +204,7 @@
                 <option value="multiple_choice" ${q.type === 'multiple_choice' ? 'selected' : ''}>Multiple Choice (A-D)</option>
                 <option value="true_false" ${q.type === 'true_false' ? 'selected' : ''}>True / False</option>
                 <option value="fill_blank" ${q.type === 'fill_blank' ? 'selected' : ''}>Fill in the Blank</option>
+                <option value="scramble" ${q.type === 'scramble' ? 'selected' : ''}>Sentence Builder (Susun Kalimat)</option>
               </select>
             </div>
           </div>
@@ -237,6 +238,12 @@
             targetQ.answer = typeof targetQ.answer === 'number' ? targetQ.answer : 0;
           } else if (newType === 'true_false') {
             targetQ.answer = targetQ.answer === true;
+          } else if (newType === 'scramble') {
+            targetQ.answer = typeof targetQ.answer === 'string' ? targetQ.answer : '';
+            targetQ.translationHint = targetQ.translationHint || '';
+            if (!targetQ.prompt) {
+              targetQ.prompt = 'Susun kata menjadi kalimat yang benar.';
+            }
           } else {
             targetQ.answer = typeof targetQ.answer === 'string' ? targetQ.answer : '';
             targetQ.acceptedAnswers = Array.isArray(targetQ.acceptedAnswers)
@@ -298,6 +305,29 @@
             </label>
           </div>
         `;
+      } else if (q.type === 'scramble') {
+        wrapper.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-amber-300 mb-1">Target English Sentence (words auto-split by spaces)</label>
+              <input
+                type="text"
+                class="ed-scramble-answer pixel-input w-full px-3 py-1.5 text-sm"
+                placeholder="e.g. There is a lamp on the desk"
+                value="${this._escapeAttr(String(q.answer || ''))}"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-sky-200 mb-1">Indonesian Meaning Hint (Artinya)</label>
+              <input
+                type="text"
+                class="ed-scramble-translation pixel-input w-full px-3 py-1.5 text-sm"
+                placeholder="e.g. Ada lampu di atas meja."
+                value="${this._escapeAttr(String(q.translationHint || ''))}"
+              />
+            </div>
+          </div>
+        `;
       } else {
         const alts = Array.isArray(q.acceptedAnswers)
           ? q.acceptedAnswers.filter((a) => a.toLowerCase() !== String(q.answer || '').toLowerCase())
@@ -347,6 +377,17 @@
         } else if (q.type === 'true_false') {
           const checked = card.querySelector('.ed-tf-radio:checked');
           q.answer = checked ? checked.value === 'true' : true;
+          delete q.options;
+          delete q.acceptedAnswers;
+          delete q.translationHint;
+        } else if (q.type === 'scramble') {
+          const targetSentence = card.querySelector('.ed-scramble-answer').value.trim();
+          const transHint = card.querySelector('.ed-scramble-translation').value.trim();
+          q.answer = targetSentence;
+          q.translationHint = transHint;
+          if (!q.prompt) {
+            q.prompt = 'Susun kata menjadi kalimat yang benar.';
+          }
           delete q.options;
           delete q.acceptedAnswers;
         } else {

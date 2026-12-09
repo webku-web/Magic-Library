@@ -238,6 +238,12 @@
               base.answer = Number.isInteger(q.answer) ? q.answer : 0;
             } else if (base.type === 'true_false') {
               base.answer = Boolean(q.answer);
+            } else if (base.type === 'scramble') {
+              base.answer = String(q.answer ?? '').trim();
+              base.translationHint = String(q.translationHint ?? '').trim();
+              if (!base.prompt) {
+                base.prompt = 'Susun kata menjadi kalimat yang benar.';
+              }
             } else {
               base.answer = String(q.answer ?? '');
               const alts = Array.isArray(q.acceptedAnswers)

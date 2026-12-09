@@ -26,13 +26,17 @@
     endingNote: '',
 
     // Active Gameplay Session
+    practiceMode: false,
     activeLevelIndex: 0,
     activeQuestionIndex: 0,
     currentLevelScore: 0,
     questionResults: [],
     questionStartTime: 0,
     questionAnswered: false,
-    mobileStoryOpen: true
+    mobileStoryOpen: true,
+    activeStudyTopicIndex: 0,
+    scramblePool: [],
+    scramblePlaced: []
   };
 
   const ENCOURAGING_MESSAGES = [
@@ -182,6 +186,57 @@
     const bgmBtn = document.getElementById('btn-bgm-toggle');
     if (bgmBtn) {
       bgmBtn.addEventListener('click', handleToggleBgm);
+    }
+
+    // Study Scroll (6 Materi) Modal buttons
+    const openStudyBtn = document.getElementById('btn-open-study-scroll');
+    if (openStudyBtn) {
+      openStudyBtn.addEventListener('click', () => {
+        global.playSound('click');
+        openStudyScroll();
+      });
+    }
+
+    const mapStudyBtn = document.getElementById('btn-map-study-scroll');
+    if (mapStudyBtn) {
+      mapStudyBtn.addEventListener('click', () => {
+        global.playSound('click');
+        openStudyScroll();
+      });
+    }
+
+    const mapScrambleBtn = document.getElementById('btn-map-scramble-practice');
+    if (mapScrambleBtn) {
+      mapScrambleBtn.addEventListener('click', () => {
+        global.playSound('click');
+        startScramblePractice();
+      });
+    }
+
+    const closeStudyBtn = document.getElementById('btn-close-study-scroll');
+    if (closeStudyBtn) {
+      closeStudyBtn.addEventListener('click', () => {
+        global.playSound('click');
+        closeStudyScroll();
+      });
+    }
+
+    const studyModal = document.getElementById('modal-study-scroll');
+    if (studyModal) {
+      studyModal.addEventListener('click', (e) => {
+        if (e.target.id === 'modal-study-scroll') {
+          closeStudyScroll();
+        }
+      });
+    }
+
+    const quickPracticeBtn = document.getElementById('btn-study-quick-practice');
+    if (quickPracticeBtn) {
+      quickPracticeBtn.addEventListener('click', () => {
+        global.playSound('levelup');
+        closeStudyScroll();
+        startScramblePractice();
+      });
     }
 
     // SFX ON/OFF toggle
@@ -683,12 +738,150 @@
   }
 
   // ==========================================================================
-  // GAMEPLAY ENGINE (Split-View Reading + Quiz)
+  // STUDY SCROLL (6 MATERI) MODAL
   // ==========================================================================
+  function openStudyScroll(topicIndex = state.activeStudyTopicIndex) {
+    state.activeStudyTopicIndex = topicIndex;
+    renderStudyScrollTabs();
+    renderStudyScrollContent();
+    const modal = document.getElementById('modal-study-scroll');
+    if (modal) modal.classList.remove('view-hidden');
+  }
+
+  function closeStudyScroll() {
+    const modal = document.getElementById('modal-study-scroll');
+    if (modal) modal.classList.add('view-hidden');
+  }
+
+  function renderStudyScrollTabs() {
+    const container = document.getElementById('study-scroll-tabs');
+    if (!container) return;
+    const topics = ML.STUDY_SCROLL_TOPICS || [];
+    container.innerHTML = '';
+
+    topics.forEach((topic, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `study-tab-btn ${idx === state.activeStudyTopicIndex ? 'study-tab-active' : ''}`;
+      btn.textContent = topic.shortTitle;
+      btn.addEventListener('click', () => {
+        global.playSound('click');
+        state.activeStudyTopicIndex = idx;
+        renderStudyScrollTabs();
+        renderStudyScrollContent();
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function renderStudyScrollContent() {
+    const container = document.getElementById('study-scroll-content');
+    if (!container) return;
+    const topics = ML.STUDY_SCROLL_TOPICS || [];
+    const topic = topics[state.activeStudyTopicIndex];
+    if (!topic) return;
+
+    container.innerHTML = `
+      <div class="space-y-4 animate-pop">
+        <div>
+          <span class="font-pixel text-[9px] px-2.5 py-1 bg-amber-900 text-amber-200 inline-block mb-2">
+            MATERI ${topic.id} OF ${topics.length}
+          </span>
+          <h4 class="font-pixel text-sm sm:text-base text-amber-950 leading-relaxed">
+            ${escapeHtml(topic.title)}
+          </h4>
+        </div>
+
+        <div class="p-4 bg-amber-50/90 border-2 border-amber-700/50">
+          <div class="font-pixel text-[9px] text-amber-800 mb-1.5">PENJELASAN (EXPLANATION)</div>
+          <p class="text-sm sm:text-base text-amber-950 font-semibold leading-relaxed">
+            ${escapeHtml(topic.explanation)}
+          </p>
+        </div>
+
+        <div class="p-4 bg-blue-950 text-sky-100 border-3 border-amber-500">
+          <div class="font-pixel text-[9px] text-amber-300 mb-2.5">POLA KALIMAT (SENTENCE PATTERN)</div>
+          <div class="flex flex-wrap gap-2">
+            ${topic.patterns
+              .map(
+                (pat) => `
+              <span class="px-3 py-1.5 bg-slate-900 border-2 border-sky-300 text-amber-200 text-xs sm:text-sm font-bold">
+                ${escapeHtml(pat)}
+              </span>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div class="p-4 bg-amber-50/90 border-2 border-amber-700/50">
+          <div class="font-pixel text-[9px] text-amber-800 mb-2.5">CONTOH KALIMAT (EXAMPLES)</div>
+          <ul class="space-y-2">
+            ${topic.examples
+              .map(
+                (ex) => `
+              <li class="flex items-start gap-2.5 text-sm sm:text-base text-amber-950 font-medium">
+                <span class="text-amber-700 font-bold mt-0.5">&#9733;</span>
+                <span>"${escapeHtml(ex)}"</span>
+              </li>
+            `
+              )
+              .join('')}
+          </ul>
+        </div>
+      </div>
+    `;
+  }
+
+  // ==========================================================================
+  // GAMEPLAY ENGINE (Split-View Reading + Quiz + Sentence Builder)
+  // ==========================================================================
+  function getActiveLevel() {
+    if (state.practiceMode) {
+      return ML.SCRAMBLE_PRACTICE_LEVEL;
+    }
+    return state.gameData.levels[state.activeLevelIndex];
+  }
+
+  function startScramblePractice() {
+    // If launched directly from Lobby before joining a room, start a Solo session automatically
+    if (!state.roomCode) {
+      const name = getEnteredPlayerName(true);
+      resetPlayerProgressState();
+      state.playerName = name || 'Scholar';
+      state.playerId = 'solo_player';
+      state.roomCode = 'SOLO';
+      state.roomPlayers = [buildSoloPlayerSnapshot()];
+      document.getElementById('hud-room-code').textContent = 'SOLO';
+    }
+
+    const level = ML.SCRAMBLE_PRACTICE_LEVEL;
+    state.practiceMode = true;
+    state.activeQuestionIndex = 0;
+    state.currentLevelScore = 0;
+    state.questionResults = new Array(level.questions.length).fill(null);
+    state.mobileStoryOpen = false;
+
+    document.getElementById('gp-level-badge').textContent = 'WRITING WORKSHOP • 7 SENTENCES';
+    document.getElementById('gp-level-title').textContent = level.title;
+    document.getElementById('gp-skill-tag').textContent = level.skillTag.toUpperCase();
+    document.getElementById('gp-story-heading').textContent = 'Basic Writing Guide (Susun Kalimat)';
+    document.getElementById('gp-story-text').innerHTML = level.story
+      .split('\n')
+      .filter((p) => p.trim())
+      .map((p) => `<p>${escapeHtml(p)}</p>`)
+      .join('');
+
+    applyMobileStoryVisibility();
+    renderCurrentQuestion(true);
+    switchView('gameplay');
+  }
+
   function startLevel(levelIndex) {
     const level = state.gameData.levels[levelIndex];
     if (!level) return;
 
+    state.practiceMode = false;
     state.activeLevelIndex = levelIndex;
     state.activeQuestionIndex = 0;
     state.currentLevelScore = 0;
@@ -743,7 +936,7 @@
   }
 
   function renderCurrentQuestion(resetTimer = true) {
-    const level = state.gameData.levels[state.activeLevelIndex];
+    const level = getActiveLevel();
     const q = level.questions[state.activeQuestionIndex];
     if (!q) return;
 
@@ -758,16 +951,26 @@
     const typeLabels = {
       multiple_choice: 'Multiple Choice',
       true_false: 'True or False',
-      fill_blank: 'Fill in the Blank'
+      fill_blank: 'Fill in the Blank',
+      scramble: 'Sentence Builder (Susun Kalimat)'
     };
     document.getElementById('gp-q-type-badge').textContent = typeLabels[q.type] || 'Question';
-    document.getElementById('gp-question-text').textContent = q.prompt;
+    document.getElementById('gp-question-text').textContent =
+      q.type === 'scramble'
+        ? q.prompt || 'Susun kata menjadi kalimat yang benar.'
+        : q.prompt;
     document.getElementById('gp-next-row').classList.add('hidden');
 
     const card = document.getElementById('question-card');
     card.classList.remove('animate-shake');
 
-    if (state.activeLevelIndex === 4) {
+    if (q.type === 'scramble') {
+      setOwlFeedback(
+        'happy',
+        'BARNABY SAYS:',
+        'Tap the word chips below in the right order to build the English sentence, then click "Check Answer ✔"!'
+      );
+    } else if (!state.practiceMode && state.activeLevelIndex === 4) {
       setOwlFeedback(
         'thinking',
         'MYSTERY HINT:',
@@ -817,6 +1020,8 @@
         grid.appendChild(btn);
       });
       area.appendChild(grid);
+    } else if (q.type === 'scramble') {
+      renderScrambleQuestionUI(area, q);
     } else {
       const form = document.createElement('form');
       form.className = 'space-y-3';
@@ -847,6 +1052,185 @@
     }
   }
 
+  // ==========================================================================
+  // SENTENCE BUILDER (SCRAMBLE) QUESTION ENGINE
+  // ==========================================================================
+  function shuffleWords(words) {
+    const items = words.map((word, idx) => ({ id: `${idx}_${word}`, word }));
+    if (items.length <= 1) return items;
+
+    const originalOrder = words.join(' ');
+    for (let attempt = 0; attempt < 6; attempt++) {
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = items[i];
+        items[i] = items[j];
+        items[j] = tmp;
+      }
+      if (items.map((x) => x.word).join(' ') !== originalOrder) break;
+    }
+    return items;
+  }
+
+  function renderScrambleQuestionUI(area, q) {
+    const targetWords = String(q.answer || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    state.scramblePool = shuffleWords(targetWords);
+    state.scramblePlaced = [];
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'space-y-3.5';
+    wrapper.innerHTML = `
+      ${
+        q.translationHint
+          ? `<div class="p-3 bg-blue-950/90 border-2 border-amber-400/80 text-amber-200 text-sm sm:text-base font-bold">
+              Artinya: <span class="text-white">${escapeHtml(q.translationHint)}</span>
+            </div>`
+          : ''
+      }
+
+      <div>
+        <div class="font-pixel text-[9px] text-amber-300 mb-1.5">ANSWER SLOT (TAP A WORD TO REMOVE)</div>
+        <div id="scramble-slot-box" class="scramble-slot-box"></div>
+      </div>
+
+      <div>
+        <div class="font-pixel text-[9px] text-sky-300 mb-1.5">WORD POOL (TAP WORDS IN ORDER)</div>
+        <div id="scramble-pool-box" class="scramble-pool-box"></div>
+      </div>
+
+      <div id="scramble-result-banner" class="hidden p-3 text-sm font-bold border-2"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+        <button id="btn-reset-scramble" type="button" class="pixel-btn pixel-btn-navy px-3.5 py-2.5 text-[9px]">
+          RESET WORDS
+        </button>
+        <button id="btn-check-scramble" type="button" class="pixel-btn pixel-btn-gold px-5 py-2.5 text-[10px] sm:text-xs">
+          Check Answer &#10004;
+        </button>
+      </div>
+    `;
+
+    area.appendChild(wrapper);
+
+    document.getElementById('btn-reset-scramble').addEventListener('click', () => {
+      if (state.questionAnswered) return;
+      global.playSound('click');
+      state.scramblePool = state.scramblePool.concat(state.scramblePlaced);
+      state.scramblePlaced = [];
+      refreshScrambleBoxes();
+    });
+
+    document.getElementById('btn-check-scramble').addEventListener('click', (e) => {
+      handleScrambleAnswer(q, e);
+    });
+
+    refreshScrambleBoxes();
+  }
+
+  function refreshScrambleBoxes() {
+    const slotBox = document.getElementById('scramble-slot-box');
+    const poolBox = document.getElementById('scramble-pool-box');
+    if (!slotBox || !poolBox) return;
+
+    slotBox.innerHTML = '';
+    if (state.scramblePlaced.length === 0) {
+      const placeholder = document.createElement('span');
+      placeholder.className = 'text-xs sm:text-sm text-sky-300/60 italic';
+      placeholder.textContent = 'Tap words from the pool below to build your sentence...';
+      slotBox.appendChild(placeholder);
+    } else {
+      state.scramblePlaced.forEach((chipObj, idx) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.disabled = state.questionAnswered;
+        chip.className = 'scramble-chip scramble-chip-placed';
+        chip.textContent = chipObj.word;
+        chip.addEventListener('click', () => {
+          if (state.questionAnswered) return;
+          global.playSound('click');
+          const [removed] = state.scramblePlaced.splice(idx, 1);
+          state.scramblePool.push(removed);
+          refreshScrambleBoxes();
+        });
+        slotBox.appendChild(chip);
+      });
+    }
+
+    poolBox.innerHTML = '';
+    if (state.scramblePool.length === 0) {
+      const doneNote = document.createElement('span');
+      doneNote.className = 'text-xs text-emerald-300/80 font-semibold';
+      doneNote.textContent = 'All words placed! Click "Check Answer ✔" to submit.';
+      poolBox.appendChild(doneNote);
+    } else {
+      state.scramblePool.forEach((chipObj, idx) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.disabled = state.questionAnswered;
+        chip.className = 'scramble-chip';
+        chip.textContent = chipObj.word;
+        chip.addEventListener('click', () => {
+          if (state.questionAnswered) return;
+          global.playSound('click');
+          const [moved] = state.scramblePool.splice(idx, 1);
+          state.scramblePlaced.push(moved);
+          refreshScrambleBoxes();
+        });
+        poolBox.appendChild(chip);
+      });
+    }
+  }
+
+  function handleScrambleAnswer(q, event) {
+    if (state.questionAnswered) return;
+    if (state.scramblePlaced.length === 0) {
+      global.playSound('wrong');
+      showToast('Tap words from the pool to arrange your sentence first!');
+      return;
+    }
+
+    state.questionAnswered = true;
+    const slotBox = document.getElementById('scramble-slot-box');
+    const banner = document.getElementById('scramble-result-banner');
+    const checkBtn = document.getElementById('btn-check-scramble');
+    const resetBtn = document.getElementById('btn-reset-scramble');
+
+    if (checkBtn) checkBtn.disabled = true;
+    if (resetBtn) resetBtn.disabled = true;
+
+    const normalizeSentence = (s) =>
+      String(s || '')
+        .trim()
+        .replace(/[.!?]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+
+    const userSentence = state.scramblePlaced.map((c) => c.word).join(' ');
+    const isCorrect = normalizeSentence(userSentence) === normalizeSentence(q.answer);
+
+    refreshScrambleBoxes();
+
+    if (slotBox) {
+      slotBox.classList.add(isCorrect ? 'scramble-correct' : 'scramble-wrong');
+    }
+    if (banner) {
+      banner.classList.remove('hidden');
+      if (isCorrect) {
+        banner.className = 'p-3 text-sm font-bold border-2 bg-emerald-950/90 border-emerald-400 text-emerald-200';
+        banner.textContent = `Correct! "${q.answer}"`;
+      } else {
+        banner.className = 'p-3 text-sm font-bold border-2 bg-red-950/90 border-red-400 text-red-200';
+        banner.textContent = `Not quite! Correct sentence: "${q.answer}"`;
+      }
+    }
+
+    processAnswerOutcome(isCorrect, q, event);
+  }
+
   function calculateSpeedBonus() {
     const elapsedSec = (Date.now() - state.questionStartTime) / 1000;
     return Math.round(Math.max(0, Math.min(20, 20 - Math.max(0, elapsedSec - 6))));
@@ -856,7 +1240,7 @@
     if (state.questionAnswered) return;
     state.questionAnswered = true;
 
-    const level = state.gameData.levels[state.activeLevelIndex];
+    const level = getActiveLevel();
     const q = level.questions[state.activeQuestionIndex];
     const isCorrect = selectedIdx === Number(q.answer);
 
@@ -878,7 +1262,7 @@
     if (state.questionAnswered) return;
     state.questionAnswered = true;
 
-    const level = state.gameData.levels[state.activeLevelIndex];
+    const level = getActiveLevel();
     const q = level.questions[state.activeQuestionIndex];
     const isCorrect = selectedVal === Boolean(q.answer);
 
@@ -913,7 +1297,7 @@
     input.disabled = true;
     submitBtn.disabled = true;
 
-    const level = state.gameData.levels[state.activeLevelIndex];
+    const level = getActiveLevel();
     const q = level.questions[state.activeQuestionIndex];
 
     const normalize = (s) =>
@@ -943,7 +1327,8 @@
   }
 
   function processAnswerOutcome(isCorrect, q, event) {
-    const level = state.gameData.levels[state.activeLevelIndex];
+    const level = getActiveLevel();
+    const scoreKey = state.practiceMode ? 'practice_scramble' : state.activeLevelIndex + 1;
     const levelNum = state.activeLevelIndex + 1;
 
     if (isCorrect) {
@@ -952,8 +1337,8 @@
       state.currentLevelScore += earned;
       state.questionResults[state.activeQuestionIndex] = 'correct';
 
-      if (state.currentLevelScore > (state.levelBestScores[levelNum] || 0)) {
-        state.levelBestScores[levelNum] = state.currentLevelScore;
+      if (state.currentLevelScore > (state.levelBestScores[scoreKey] || 0)) {
+        state.levelBestScores[scoreKey] = state.currentLevelScore;
       }
 
       global.playSound('correct');
@@ -985,9 +1370,11 @@
     const nextBtn = document.getElementById('btn-next-question');
     const isLastQuestion = state.activeQuestionIndex === level.questions.length - 1;
     nextBtn.innerHTML = isLastQuestion
-      ? levelNum === 5
-        ? 'OPEN WRITING SCROLL &rarr;'
-        : 'COMPLETE LEVEL &rarr;'
+      ? state.practiceMode
+        ? 'FINISH PRACTICE &rarr;'
+        : levelNum === 5
+          ? 'OPEN WRITING SCROLL &rarr;'
+          : 'COMPLETE LEVEL &rarr;'
       : 'NEXT QUESTION &rarr;';
     nextRow.classList.remove('hidden');
   }
@@ -1005,12 +1392,22 @@
   }
 
   async function advanceQuestionOrFinishLevel() {
-    const level = state.gameData.levels[state.activeLevelIndex];
+    const level = getActiveLevel();
     const levelNum = state.activeLevelIndex + 1;
 
     if (state.activeQuestionIndex < level.questions.length - 1) {
       state.activeQuestionIndex += 1;
       renderCurrentQuestion(true);
+      return;
+    }
+
+    if (state.practiceMode) {
+      state.practiceMode = false;
+      await syncProgressToRoom();
+      global.playSound('levelup');
+      showToast(`Sentence Builder Practice Complete! Earned ${state.currentLevelScore} Mana!`);
+      renderLevelMap();
+      switchView('map');
       return;
     }
 
@@ -1205,6 +1602,8 @@
   global.handleSoloMode = handleSoloMode;
   global.handleToggleBgm = handleToggleBgm;
   global.handleToggleSfx = handleToggleSfx;
+  global.openStudyScroll = openStudyScroll;
+  global.startScramblePractice = startScramblePractice;
   global.openTeacherModal = function () {
     if (teacherEditorInstance) teacherEditorInstance.openPinModal();
   };

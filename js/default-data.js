@@ -315,6 +315,174 @@
 };
 
   /**
+   * 6 Study Scroll Grammar & Reading Topics
+   */
+  const STUDY_SCROLL_TOPICS = [
+    {
+      id: 1,
+      shortTitle: '1. Introducing Myself',
+      title: '1. Introducing Myself',
+      explanation: 'Dipakai untuk memperkenalkan diri: nama, umur, tempat tinggal, hobi.',
+      patterns: [
+        'My name is …',
+        'I am … years old.',
+        'I live in …',
+        'My hobby is …'
+      ],
+      examples: [
+        'Hello! My name is Rina.',
+        'I am twelve years old.',
+        'I live in Bandung.',
+        'My hobby is drawing.'
+      ]
+    },
+    {
+      id: 2,
+      shortTitle: '2. My Family',
+      title: '2. My Family',
+      explanation: 'Menyebut anggota keluarga dan pekerjaannya. Pakai my (milikku), his (miliknya, laki-laki), her (miliknya, perempuan).',
+      patterns: [
+        'This is my + family',
+        'He/She is a + job'
+      ],
+      examples: [
+        'This is my father. He is a teacher.',
+        'My mother is a nurse. She is kind.',
+        'His name is Dani. Her name is Sari.'
+      ]
+    },
+    {
+      id: 3,
+      shortTitle: '3. Things Around Me',
+      title: '3. Things Around Me',
+      explanation: 'this/that untuk satu benda (dekat/jauh). these/those untuk banyak benda (dekat/jauh).',
+      patterns: [
+        'This is a pen.',
+        'That is a bag.',
+        'These are books.',
+        'Those are cats.'
+      ],
+      examples: [
+        'This is my pet. It is a cat.',
+        'Those are my shoes.',
+        'These are my pencils.'
+      ]
+    },
+    {
+      id: 4,
+      shortTitle: '4. My Room / My School',
+      title: '4. My Room / My School',
+      explanation: 'There is untuk satu benda, there are untuk banyak benda. Letak benda: in (di dalam), on (di atas), under (di bawah), next to (di sebelah).',
+      patterns: [
+        'There is a + benda + tempat',
+        'There are + angka + benda + tempat'
+      ],
+      examples: [
+        'There is a bed in my room.',
+        'There is a lamp on the desk.',
+        'There are three books under the bed.'
+      ]
+    },
+    {
+      id: 5,
+      shortTitle: '5. My Daily Routine',
+      title: '5. My Daily Routine',
+      explanation: 'Kegiatan sehari-hari memakai Simple Present. Jam: at six o’clock (jam 6), at half past six (jam 6.30).',
+      patterns: [
+        'I + kata kerja + at + jam'
+      ],
+      examples: [
+        'I get up at six o’clock.',
+        'I go to school at seven.',
+        'I study at four.'
+      ]
+    },
+    {
+      id: 6,
+      shortTitle: '6. Short Messages',
+      title: '6. Short Messages',
+      explanation: 'Pesan singkat dan pengumuman: ditulis pendek, jelas, ada siapa, apa, kapan, di mana.',
+      patterns: [
+        'To / From / Message'
+      ],
+      examples: [
+        'To: Dani. Please bring your book tomorrow. From: Rina.',
+        'Announcement: School is closed on Friday.'
+      ]
+    }
+  ];
+
+  /**
+   * Pre-seeded Basic Writing Practice (Susun Kalimat) — 7 Scramble Sentences
+   */
+  const SCRAMBLE_PRACTICE_LEVEL = {
+    id: 'practice_scramble',
+    title: 'Basic Writing Practice',
+    skillTag: 'Susun Kalimat',
+    bookImage: './assets/images/book-4.png',
+    story:
+      'Welcome to the Royal Quill Writing Workshop! Practice building clear, accurate English sentences from our 6 Study Scroll topics.\n\nTips: Start with the subject (My name, I, She, There, These, The cat), follow with the verb (is, live, are, get up), and finish with the time, place, or object!',
+    questions: [
+      {
+        id: 'sp1',
+        type: 'scramble',
+        prompt: 'Susun kata menjadi kalimat yang benar.',
+        answer: 'My name is Rina',
+        translationHint: 'Nama saya Rina.',
+        hint: 'Mulai dengan "My name is ..." untuk memperkenalkan nama.'
+      },
+      {
+        id: 'sp2',
+        type: 'scramble',
+        prompt: 'Susun kata menjadi kalimat yang benar.',
+        answer: 'I live in Bandung',
+        translationHint: 'Saya tinggal di Bandung.',
+        hint: 'Gunakan pola: I + live + in + kota.'
+      },
+      {
+        id: 'sp3',
+        type: 'scramble',
+        prompt: 'Susun kata menjadi kalimat yang benar.',
+        answer: 'She is a nurse',
+        translationHint: 'Dia (perempuan) adalah perawat.',
+        hint: 'Gunakan pola: She + is + a + pekerjaan.'
+      },
+      {
+        id: 'sp4',
+        type: 'scramble',
+        prompt: 'Susun kata menjadi kalimat yang benar.',
+        answer: 'There is a lamp on the desk',
+        translationHint: 'Ada lampu di atas meja.',
+        hint: 'Gunakan "There is a ..." untuk satu benda dan "on" untuk di atas.'
+      },
+      {
+        id: 'sp5',
+        type: 'scramble',
+        prompt: 'Susun kata menjadi kalimat yang benar.',
+        answer: "I get up at six o'clock",
+        translationHint: 'Saya bangun jam enam.',
+        hint: 'Gunakan pola kegiatan harian: I + kata kerja + at + jam.'
+      },
+      {
+        id: 'sp6',
+        type: 'scramble',
+        prompt: 'Susun kata menjadi kalimat yang benar.',
+        answer: 'These are my books',
+        translationHint: 'Ini adalah buku-bukuku.',
+        hint: 'Gunakan "These are" untuk benda banyak yang dekat.'
+      },
+      {
+        id: 'sp7',
+        type: 'scramble',
+        prompt: 'Susun kata menjadi kalimat yang benar.',
+        answer: 'The cat is under the bed',
+        translationHint: 'Kucing ada di bawah tempat tidur.',
+        hint: 'Ingat: "under" berarti di bawah.'
+      }
+    ]
+  };
+
+  /**
    * Returns a fresh deep copy of the default game data.
    */
   function cloneDefaultGameData() {
@@ -323,5 +491,7 @@
 
   ML.DEFAULT_TEACHER_PIN = DEFAULT_TEACHER_PIN;
   ML.DEFAULT_GAME_DATA = DEFAULT_GAME_DATA;
+  ML.STUDY_SCROLL_TOPICS = STUDY_SCROLL_TOPICS;
+  ML.SCRAMBLE_PRACTICE_LEVEL = SCRAMBLE_PRACTICE_LEVEL;
   ML.cloneDefaultGameData = cloneDefaultGameData;
 })(window);
