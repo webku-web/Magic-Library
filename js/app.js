@@ -61,8 +61,10 @@
       victory: document.getElementById('view-victory')
     };
 
-    // 1. Immediately bind all UI controls & SFX button (never blocked by Firebase!)
+    // 1. Immediately bind all UI controls, BGM & SFX buttons (never blocked by Firebase!)
+    updateBgmButtonUI();
     updateSoundButtonUI();
+    ML.sound.initBgmAutoplayUnlock();
     bindGlobalEvents();
 
     // 2. Initialize PIN-protected Teacher Editor immediately
@@ -176,6 +178,12 @@
   // GLOBAL EVENT BINDINGS
   // ==========================================================================
   function bindGlobalEvents() {
+    // BGM ON/OFF toggle
+    const bgmBtn = document.getElementById('btn-bgm-toggle');
+    if (bgmBtn) {
+      bgmBtn.addEventListener('click', handleToggleBgm);
+    }
+
     // SFX ON/OFF toggle
     const soundBtn = document.getElementById('btn-sound-toggle');
     if (soundBtn) {
@@ -320,6 +328,25 @@
         document.getElementById('modal-leaderboard').classList.add('view-hidden');
       }
     });
+  }
+
+  function handleToggleBgm() {
+    ML.sound.toggleBgm();
+    updateBgmButtonUI();
+  }
+
+  function updateBgmButtonUI() {
+    const enabled = ML.sound.isBgmEnabled();
+    const btn = document.getElementById('btn-bgm-toggle');
+    const icon = document.getElementById('bgm-icon');
+    if (icon) {
+      icon.textContent = enabled ? 'BGM ON' : 'BGM OFF';
+    }
+    if (btn) {
+      btn.classList.toggle('pixel-btn-gold', enabled);
+      btn.classList.toggle('pixel-btn-navy', !enabled);
+      btn.classList.toggle('opacity-70', !enabled);
+    }
   }
 
   function handleToggleSfx() {
@@ -1176,6 +1203,7 @@
   global.handleCreateRoom = handleCreateRoom;
   global.handleJoinRoom = handleJoinRoom;
   global.handleSoloMode = handleSoloMode;
+  global.handleToggleBgm = handleToggleBgm;
   global.handleToggleSfx = handleToggleSfx;
   global.openTeacherModal = function () {
     if (teacherEditorInstance) teacherEditorInstance.openPinModal();
