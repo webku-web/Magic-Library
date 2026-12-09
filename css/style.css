@@ -1,0 +1,421 @@
+/* ==========================================================================
+   Magic Library — 16-bit Pixel Art Magical Fantasy Theme
+   Palette:
+     - Light Blue:        #7DD3FC
+     - Icy Cyan:          #BAE6FD
+     - Deep Celestial:    #0F172A / #1E3A8A
+     - Warm Parchment:    #FEF3C7 / #FDE68A
+     - Magical Gold:      #FBBF24 / #F59E0B
+   ========================================================================== */
+
+:root {
+  --sky-light: #7DD3FC;
+  --icy-cyan: #BAE6FD;
+  --celestial-dark: #0F172A;
+  --celestial-blue: #1E3A8A;
+  --parchment: #FEF3C7;
+  --parchment-deep: #FDE68A;
+  --parchment-ink: #291D0E;
+  --gold: #FBBF24;
+  --gold-dark: #B45309;
+  --emerald: #10B981;
+  --crimson: #EF4444;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background-color: var(--celestial-dark);
+  color: #F8FAFC;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+.font-pixel {
+  font-family: 'Press Start 2P', monospace;
+  line-height: 1.5;
+}
+
+.font-reading {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+}
+
+/* Crisp Pixel Rendering for Sprites & Icons */
+.pixel-art,
+img.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ==========================================================================
+   Full-Bleed Responsive Backgrounds (16:9 Desktop & 9:16 Mobile)
+   ========================================================================== */
+.bg-lobby-screen {
+  background-color: #0F172A;
+  background-image:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.58) 0%, rgba(30, 58, 138, 0.65) 55%, rgba(15, 23, 42, 0.85) 100%),
+    url('../assets/images/bg-lobby.png');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+.bg-gameplay-screen {
+  background-color: #0F172A;
+  background-image:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.68) 0%, rgba(15, 23, 42, 0.78) 100%),
+    url('../assets/images/bg-gameplay.png');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+/* Subtle starfield overlay when background PNG is loading or absent */
+.starfield-overlay::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 15% 22%, rgba(186, 230, 253, 0.55), transparent),
+    radial-gradient(2px 2px at 42% 14%, rgba(251, 191, 36, 0.6), transparent),
+    radial-gradient(2px 2px at 78% 28%, rgba(125, 211, 252, 0.55), transparent),
+    radial-gradient(2px 2px at 88% 72%, rgba(251, 191, 36, 0.45), transparent),
+    radial-gradient(2px 2px at 26% 80%, rgba(186, 230, 253, 0.45), transparent);
+  z-index: 0;
+}
+
+/* ==========================================================================
+   16-bit Pixel Step Borders & UI Cards
+   ========================================================================== */
+.pixel-card {
+  background: rgba(15, 23, 42, 0.9);
+  border: 4px solid #7DD3FC;
+  box-shadow:
+    0 -4px 0 0 #0F172A,
+    0 4px 0 0 #0F172A,
+    -4px 0 0 0 #0F172A,
+    4px 0 0 0 #0F172A,
+    0 8px 0 0 rgba(15, 23, 42, 0.75),
+    inset 0 0 0 3px #1E3A8A;
+  border-radius: 2px;
+}
+
+.pixel-card-gold {
+  background: rgba(15, 23, 42, 0.92);
+  border: 4px solid #FBBF24;
+  box-shadow:
+    0 -4px 0 0 #0F172A,
+    0 4px 0 0 #0F172A,
+    -4px 0 0 0 #0F172A,
+    4px 0 0 0 #0F172A,
+    0 8px 0 0 rgba(15, 23, 42, 0.8),
+    inset 0 0 0 3px #78350F;
+  border-radius: 2px;
+}
+
+.pixel-parchment {
+  background: linear-gradient(180deg, #FEF3C7 0%, #FDE68A 100%);
+  color: var(--parchment-ink);
+  border: 4px solid #B45309;
+  box-shadow:
+    0 -4px 0 0 #451A03,
+    0 4px 0 0 #451A03,
+    -4px 0 0 0 #451A03,
+    4px 0 0 0 #451A03,
+    inset 0 0 0 4px #FEF9C3,
+    0 10px 25px rgba(0, 0, 0, 0.45);
+  border-radius: 2px;
+}
+
+.pixel-dialogue {
+  background: rgba(15, 23, 42, 0.95);
+  border: 3px solid #BAE6FD;
+  box-shadow:
+    0 4px 0 0 #1E3A8A,
+    inset 0 0 0 2px #1E3A8A;
+  border-radius: 2px;
+}
+
+/* Pixel Art Buttons */
+.pixel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: 'Press Start 2P', monospace;
+  cursor: pointer;
+  border: 3px solid #0F172A;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+  user-select: none;
+  position: relative;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(3px);
+}
+
+.pixel-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pixel-btn-gold {
+  background: #FBBF24;
+  color: #0F172A;
+  box-shadow:
+    inset -3px -3px 0 0 #D97706,
+    inset 3px 3px 0 0 #FEF08A,
+    0 4px 0 0 #78350F;
+}
+
+.pixel-btn-gold:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.pixel-btn-gold:active:not(:disabled) {
+  box-shadow:
+    inset -2px -2px 0 0 #D97706,
+    inset 2px 2px 0 0 #FEF08A,
+    0 1px 0 0 #78350F;
+}
+
+.pixel-btn-cyan {
+  background: #7DD3FC;
+  color: #0F172A;
+  box-shadow:
+    inset -3px -3px 0 0 #0284C7,
+    inset 3px 3px 0 0 #E0F2FE,
+    0 4px 0 0 #1E3A8A;
+}
+
+.pixel-btn-cyan:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.pixel-btn-cyan:active:not(:disabled) {
+  box-shadow:
+    inset -2px -2px 0 0 #0284C7,
+    inset 2px 2px 0 0 #E0F2FE,
+    0 1px 0 0 #1E3A8A;
+}
+
+.pixel-btn-navy {
+  background: #1E3A8A;
+  color: #BAE6FD;
+  border-color: #7DD3FC;
+  box-shadow:
+    inset -3px -3px 0 0 #0F172A,
+    inset 3px 3px 0 0 #2563EB,
+    0 4px 0 0 #0F172A;
+}
+
+.pixel-btn-navy:hover:not(:disabled) {
+  background: #1D4ED8;
+  color: #FFFFFF;
+}
+
+.pixel-btn-danger {
+  background: #EF4444;
+  color: #FFFFFF;
+  box-shadow:
+    inset -3px -3px 0 0 #991B1B,
+    inset 3px 3px 0 0 #FCA5A5,
+    0 4px 0 0 #450A0A;
+}
+
+.pixel-input {
+  background: #0F172A;
+  color: #FEF3C7;
+  border: 3px solid #7DD3FC;
+  box-shadow: inset 3px 3px 0 0 rgba(0, 0, 0, 0.5);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pixel-input:focus {
+  border-color: #FBBF24;
+  box-shadow:
+    inset 3px 3px 0 0 rgba(0, 0, 0, 0.5),
+    0 0 0 3px rgba(251, 191, 36, 0.25);
+}
+
+/* ==========================================================================
+   Floating Magic Books & Glow Effects
+   ========================================================================== */
+@keyframes floatBook {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.book-card {
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.book-float {
+  animation: floatBook 3.4s ease-in-out infinite;
+}
+
+.book-float-delay-1 { animation-delay: 0s; }
+.book-float-delay-2 { animation-delay: 0.45s; }
+.book-float-delay-3 { animation-delay: 0.9s; }
+.book-float-delay-4 { animation-delay: 1.35s; }
+.book-float-delay-5 { animation-delay: 1.8s; }
+
+.book-unlocked:hover,
+.book-unlocked:focus-visible {
+  transform: translateY(-6px) scale(1.02);
+  border-color: #FBBF24;
+  box-shadow:
+    0 0 24px rgba(251, 191, 36, 0.65),
+    0 8px 0 0 #0F172A,
+    inset 0 0 0 3px #F59E0B;
+}
+
+.book-unlocked:hover .book-sprite {
+  filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.9));
+}
+
+.book-locked {
+  filter: saturate(0.35) brightness(0.72);
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Answer Option Cards & Animations (Sparkle & Shake)
+   ========================================================================== */
+.option-btn {
+  background: rgba(30, 58, 138, 0.45);
+  border: 3px solid #7DD3FC;
+  color: #F8FAFC;
+  text-align: left;
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+  box-shadow: 0 3px 0 0 #0F172A;
+}
+
+.option-btn:hover:not(:disabled) {
+  background: rgba(30, 58, 138, 0.85);
+  border-color: #FBBF24;
+  transform: translateX(3px);
+}
+
+.option-btn.option-correct {
+  background: rgba(16, 185, 129, 0.28) !important;
+  border-color: #34D399 !important;
+  color: #ECFDF5 !important;
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.55);
+}
+
+.option-btn.option-wrong {
+  background: rgba(239, 68, 68, 0.28) !important;
+  border-color: #F87171 !important;
+  color: #FEF2F2 !important;
+}
+
+@keyframes gentleShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-shake {
+  animation: gentleShake 0.42s ease-in-out;
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.92); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.animate-pop {
+  animation: popIn 0.22s ease-out forwards;
+}
+
+/* Sparkle Particle Burst */
+.sparkle-particle {
+  position: fixed;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  z-index: 9999;
+  animation: sparkleBurst 0.85s ease-out forwards;
+}
+
+@keyframes sparkleBurst {
+  0% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx), var(--ty)) scale(0.2) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+/* Floating Mana Score Popup */
+@keyframes manaFloatUp {
+  0% {
+    transform: translateY(0) scale(0.9);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-42px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.mana-popup {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  animation: manaFloatUp 1.05s ease-out forwards;
+  text-shadow: 2px 2px 0 #0F172A;
+}
+
+/* ==========================================================================
+   Custom Scrollbars for Parchment & Modals
+   ========================================================================== */
+.parchment-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.parchment-scroll::-webkit-scrollbar-track {
+  background: #FDE68A;
+  border-left: 2px solid #D97706;
+}
+
+.parchment-scroll::-webkit-scrollbar-thumb {
+  background: #B45309;
+  border: 2px solid #FDE68A;
+}
+
+.dark-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.dark-scroll::-webkit-scrollbar-track {
+  background: #0F172A;
+}
+
+.dark-scroll::-webkit-scrollbar-thumb {
+  background: #1E3A8A;
+  border: 1px solid #7DD3FC;
+}
+
+/* Utility for hidden views */
+.view-hidden {
+  display: none !important;
+}

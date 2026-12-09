@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Magic Library — Interactive English Reading & Writing Adventure</title>
+
+  <!-- Google Fonts: 16-bit Pixel + Clean Readable Body -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Press+Start+2P&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            skyMagic: '#7DD3FC',
+            icyCyan: '#BAE6FD',
+            celestialDark: '#0F172A',
+            celestialBlue: '#1E3A8A',
+            parchment: '#FEF3C7',
+            goldMagic: '#FBBF24'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Custom 16-bit Pixel Art Styles -->
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body class="bg-lobby-screen starfield-overlay text-slate-100 min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       GLOBAL TOP UTILITY BAR (Sound Toggle, Connection Badge, Teacher Editor)
+       ===================================================================== -->
+  <header class="relative z-30 w-full px-3 sm:px-6 py-3 flex items-center justify-between gap-2 bg-slate-950/70 border-b-2 border-sky-300/40 backdrop-blur-sm">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+      <button id="btn-home-logo" type="button" class="flex items-center gap-2 text-left group focus:outline-none">
+        <img
+          src="./assets/images/icon-crystal.png"
+          alt="Mana Crystal"
+          class="w-7 h-7 sm:w-8 sm:h-8 pixel-art object-contain shrink-0"
+          onerror="this.style.display='none'"
+        />
+        <span class="font-pixel text-[11px] sm:text-sm text-amber-300 tracking-wide group-hover:text-sky-200 transition truncate">
+          MAGIC LIBRARY
+        </span>
+      </button>
+      <span id="connection-badge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded bg-slate-900/90 border border-sky-400/50 text-sky-200">
+        <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+        <span id="connection-text">Local Mode (Offline Ready)</span>
+      </span>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <!-- Live Room Pill (visible when in room/solo gameplay) -->
+      <button
+        id="hud-room-pill"
+        type="button"
+        title="Click to copy room code"
+        class="hidden items-center gap-1.5 px-2.5 py-1.5 bg-blue-950/90 hover:bg-blue-900 border-2 border-sky-300 text-xs font-bold text-sky-100 cursor-pointer"
+      >
+        <span class="text-sky-300 uppercase text-[10px]">Room:</span>
+        <span id="hud-room-code" class="font-pixel text-[10px] text-amber-300">SOLO</span>
+      </button>
+
+      <!-- Mana Score Pill (visible during map/gameplay) -->
+      <div id="hud-score-pill" class="hidden items-center gap-1.5 px-2.5 py-1.5 bg-slate-900/95 border-2 border-amber-400">
+        <img
+          src="./assets/images/icon-crystal.png"
+          alt="Mana"
+          class="w-4 h-4 sm:w-5 sm:h-5 pixel-art object-contain"
+          onerror="this.style.display='none'"
+        />
+        <span id="hud-score-value" class="font-pixel text-[10px] sm:text-xs text-amber-300">0</span>
+      </div>
+
+      <!-- Leaderboard Drawer Toggle (visible in room/gameplay) -->
+      <button
+        id="btn-open-leaderboard"
+        type="button"
+        class="hidden pixel-btn pixel-btn-cyan px-2.5 py-1.5 text-[9px] sm:text-[10px]"
+        title="Open Live Leaderboard"
+      >
+        <img
+          src="./assets/images/icon-trophy.png"
+          alt="Leaderboard"
+          class="w-4 h-4 pixel-art object-contain"
+          onerror="this.style.display='none'"
+        />
+        <span class="hidden sm:inline">RANKS</span>
+      </button>
+
+      <!-- Sound Toggle -->
+      <button
+        id="btn-sound-toggle"
+        type="button"
+        class="pixel-btn pixel-btn-navy px-2.5 py-1.5 text-[10px]"
+        title="Toggle Retro Sound Effects"
+        aria-label="Toggle Sound"
+      >
+        <span id="sound-icon">SFX ON</span>
+      </button>
+
+      <!-- Discreet Teacher / Admin Editor Button -->
+      <button
+        id="btn-open-teacher-pin"
+        type="button"
+        class="px-2.5 py-1.5 text-xs font-semibold bg-slate-900/80 hover:bg-blue-900/80 text-sky-200 border border-sky-400/50 hover:border-amber-300 transition"
+        title="Teacher / Admin Question Editor (PIN Protected)"
+      >
+        Teacher
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN VIEWPORT CONTAINER
+       ===================================================================== -->
+  <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8 flex flex-col justify-center">
+
+    <!-- ===================================================================
+         VIEW 1: HOME / LOBBY SCREEN
+         =================================================================== -->
+    <section id="view-lobby" class="w-full max-w-2xl mx-auto animate-pop">
+      <div class="text-center mb-6 sm:mb-8">
+        <div class="inline-block px-3 py-1 mb-3 bg-blue-950/85 border-2 border-sky-300 text-sky-200 font-pixel text-[9px] sm:text-[10px] tracking-wider">
+          CELESTIA ACADEMY &bull; ENGLISH READING &amp; WRITING
+        </div>
+        <h1 class="font-pixel text-2xl sm:text-4xl text-amber-300 drop-shadow-[0_4px_0_#0F172A] mb-3 leading-snug">
+          MAGIC LIBRARY
+        </h1>
+        <p class="text-sky-100 text-sm sm:text-base max-w-lg mx-auto font-medium drop-shadow">
+          Unlock 5 enchanted books, master English reading comprehension, and climb the live classroom leaderboard!
+        </p>
+      </div>
+
+      <!-- Barnaby Welcome Card -->
+      <div class="pixel-dialogue p-3.5 sm:p-4 mb-5 flex items-center gap-3.5 sm:gap-4">
+        <img
+          src="./assets/images/owl-happy.png"
+          alt="Barnaby the Librarian Owl"
+          class="w-14 h-14 sm:w-16 sm:h-16 pixel-art object-contain shrink-0 bg-blue-950/70 p-1 border-2 border-amber-400/70"
+          onerror="this.alt='Owl'"
+        />
+        <div class="text-left">
+          <div class="font-pixel text-[10px] text-amber-300 mb-1">BARNABY THE LIBRARIAN OWL</div>
+          <p class="text-xs sm:text-sm text-sky-100 leading-relaxed">
+            "Hoo-hoo! Welcome, first-year scholar! Enter your name below to create a multiplayer room (up to 10 students), join your class with a code, or practice solo."
+          </p>
+        </div>
+      </div>
+
+      <!-- Lobby Action Card -->
+      <div class="pixel-card p-5 sm:p-7 space-y-5">
+        <!-- Player Name -->
+        <div>
+          <label for="input-player-name" class="block font-pixel text-[10px] sm:text-xs text-sky-300 mb-2">
+            YOUR SCHOLAR NAME
+          </label>
+          <input
+            id="input-player-name"
+            type="text"
+            maxlength="24"
+            placeholder="e.g., Leo, Aisha, Budi..."
+            class="pixel-input w-full px-4 py-3 text-base font-semibold placeholder-slate-400"
+          />
+        </div>
+
+        <!-- Lobby Error Message -->
+        <div id="lobby-error" class="hidden p-3 bg-red-950/90 border-2 border-red-400 text-red-200 text-sm font-medium"></div>
+
+        <!-- Multiplayer Actions -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <!-- Create Room -->
+          <div class="bg-slate-950/60 border-2 border-sky-400/40 p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-pixel text-[10px] text-amber-300 mb-1.5">HOST A CLASS ROOM</div>
+              <p class="text-xs text-sky-100/80 leading-relaxed">
+                Generate a 6-character code for up to 10 classmates to compete live.
+              </p>
+            </div>
+            <button id="btn-create-room" type="button" class="pixel-btn pixel-btn-gold w-full py-3 text-[10px] sm:text-xs">
+              CREATE ROOM
+            </button>
+          </div>
+
+          <!-- Join Room -->
+          <div class="bg-slate-950/60 border-2 border-sky-400/40 p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-pixel text-[10px] text-sky-300 mb-1.5">JOIN EXISTING ROOM</div>
+              <input
+                id="input-room-code"
+                type="text"
+                maxlength="6"
+                placeholder="E.G. MAGIC7"
+                class="pixel-input w-full px-3 py-2 text-xs font-pixel uppercase tracking-wider placeholder-slate-400 mt-1"
+              />
+            </div>
+            <button id="btn-join-room" type="button" class="pixel-btn pixel-btn-cyan w-full py-3 text-[10px] sm:text-xs">
+              JOIN ROOM
+            </button>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="flex items-center gap-3 text-xs text-sky-300/70">
+          <div class="flex-1 h-px bg-sky-400/30"></div>
+          <span class="font-pixel text-[9px]">OR PLAY OFFLINE</span>
+          <div class="flex-1 h-px bg-sky-400/30"></div>
+        </div>
+
+        <!-- Solo Practice Mode -->
+        <button id="btn-solo-mode" type="button" class="pixel-btn pixel-btn-navy w-full py-3.5 text-[10px] sm:text-xs">
+          SOLO PRACTICE MODE
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 2: MULTIPLAYER WAITING LOBBY
+         =================================================================== -->
+    <section id="view-waiting" class="view-hidden w-full max-w-2xl mx-auto animate-pop">
+      <div class="pixel-card-gold p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b-2 border-sky-400/30">
+          <div>
+            <div class="font-pixel text-[10px] text-sky-300 mb-1">MULTIPLAYER ROOM CODE</div>
+            <div class="flex items-center gap-3">
+              <span id="waiting-room-code" class="font-pixel text-2xl sm:text-3xl text-amber-300 tracking-widest">
+                MAGIC7
+              </span>
+              <button id="btn-copy-code" type="button" class="pixel-btn pixel-btn-cyan px-3 py-2 text-[9px]">
+                COPY
+              </button>
+            </div>
+          </div>
+          <div class="text-left sm:text-right">
+            <div class="font-pixel text-[10px] text-sky-300 mb-1">SCHOLARS JOINED</div>
+            <div class="font-pixel text-lg text-emerald-300">
+              <span id="waiting-player-count">1</span> / 10
+            </div>
+          </div>
+        </div>
+
+        <!-- Player List -->
+        <div class="py-5">
+          <div class="text-xs font-semibold text-sky-200 uppercase tracking-wider mb-3">
+            Players in this Library Room
+          </div>
+          <ul id="waiting-player-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- Populated dynamically -->
+          </ul>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button id="btn-enter-library" type="button" class="pixel-btn pixel-btn-gold flex-1 py-3.5 text-xs">
+            ENTER THE LIBRARY &rarr;
+          </button>
+          <button id="btn-leave-room" type="button" class="pixel-btn pixel-btn-navy px-5 py-3.5 text-[10px]">
+            LEAVE ROOM
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 3: 5-LEVEL MAGIC BOOK MAP
+         =================================================================== -->
+    <section id="view-map" class="view-hidden w-full animate-pop">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <div class="font-pixel text-[10px] text-sky-300 mb-1.5">GRAND HALL OF CELESTIA</div>
+          <h2 class="font-pixel text-lg sm:text-2xl text-amber-300 drop-shadow-[0_3px_0_#0F172A]">
+            CHOOSE AN ENCHANTED BOOK
+          </h2>
+          <p class="text-sm text-sky-100/90 mt-1">
+            Complete each book to unlock the next chamber. Earn +100 Mana plus speed bonuses!
+          </p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button id="btn-map-back-lobby" type="button" class="pixel-btn pixel-btn-navy px-3.5 py-2.5 text-[9px]">
+            &larr; EXIT
+          </button>
+          <button id="btn-map-victory" type="button" class="hidden pixel-btn pixel-btn-gold px-4 py-2.5 text-[9px]">
+            VICTORY HALL
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Interactive Books Grid -->
+      <div id="books-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-5">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+
+      <!-- Barnaby Map Tip -->
+      <div class="pixel-dialogue mt-6 p-3.5 sm:p-4 flex items-center gap-3.5">
+        <img
+          src="./assets/images/owl-happy.png"
+          alt="Barnaby"
+          class="w-12 h-12 sm:w-14 sm:h-14 pixel-art object-contain shrink-0"
+          onerror="this.style.display='none'"
+        />
+        <div>
+          <div class="font-pixel text-[9px] text-amber-300 mb-1">LIBRARIAN'S NOTE</div>
+          <p id="map-owl-message" class="text-xs sm:text-sm text-sky-100">
+            "Start with Level 1: Starlight Tale! Read each story carefully before answering."
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 4: GAMEPLAY SPLIT-VIEW (Story Parchment + Quiz Card)
+         =================================================================== -->
+    <section id="view-gameplay" class="view-hidden w-full animate-pop">
+      <!-- Gameplay Top Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <button id="btn-back-to-map" type="button" class="pixel-btn pixel-btn-navy px-3 py-2 text-[9px]">
+            &larr; MAP
+          </button>
+          <div>
+            <div id="gp-level-badge" class="font-pixel text-[9px] sm:text-[10px] text-sky-300">
+              LEVEL 1 OF 5
+            </div>
+            <h2 id="gp-level-title" class="font-pixel text-xs sm:text-base text-amber-300">
+              Starlight Tale
+            </h2>
+          </div>
+        </div>
+
+        <!-- Question Progress Dots -->
+        <div class="flex items-center gap-2 bg-slate-950/80 border-2 border-sky-400/50 px-3 py-1.5">
+          <span id="gp-question-counter" class="font-pixel text-[9px] sm:text-[10px] text-sky-200">
+            Q 1 / 5
+          </span>
+          <div id="gp-progress-dots" class="flex items-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Mobile Pinned Story Reader Toggle -->
+      <div class="lg:hidden mb-3 sticky top-2 z-20">
+        <button
+          id="btn-toggle-mobile-story"
+          type="button"
+          class="pixel-btn pixel-btn-gold w-full py-2.5 text-[10px] justify-between px-4"
+        >
+          <span id="mobile-story-toggle-label">HIDE STORY PASSAGE</span>
+          <span id="mobile-story-chevron">&#9650;</span>
+        </button>
+      </div>
+
+      <!-- Split-View Container: Desktop 2 Columns, Mobile Stacked -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- LEFT PANEL: Scrollable Parchment Story Passage -->
+        <aside id="story-panel-wrapper" class="lg:col-span-5">
+          <div class="pixel-parchment p-5 sm:p-6 lg:max-h-[72vh] overflow-y-auto parchment-scroll">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-amber-700/30">
+              <span id="gp-skill-tag" class="font-pixel text-[9px] text-amber-900 bg-amber-300/70 px-2 py-1 border border-amber-800/40">
+                BASIC READING
+              </span>
+              <span class="text-xs font-bold text-amber-900/75 uppercase tracking-wide">
+                Reading Passage
+              </span>
+            </div>
+            <h3 id="gp-story-heading" class="font-bold text-lg sm:text-xl text-amber-950 mb-3">
+              Starlight Tale
+            </h3>
+            <div id="gp-story-text" class="text-base sm:text-[17px] leading-relaxed text-amber-950/95 space-y-3 font-medium">
+              <!-- Story text injected here -->
+            </div>
+          </div>
+        </aside>
+
+        <!-- RIGHT PANEL: Question Card + Answers + Barnaby Mascot -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          <!-- Question Card -->
+          <div id="question-card" class="pixel-card p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span id="gp-q-type-badge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 bg-blue-950 border border-sky-400/60 text-sky-200">
+                Multiple Choice
+              </span>
+              <div class="flex items-center gap-1.5 text-xs font-bold text-amber-300">
+                <img
+                  src="./assets/images/icon-crystal.png"
+                  alt="Mana"
+                  class="w-4 h-4 pixel-art"
+                  onerror="this.style.display='none'"
+                />
+                <span>+100</span>
+                <span id="gp-speed-bonus-pill" class="text-[11px] text-sky-300">(+20 speed)</span>
+              </div>
+            </div>
+
+            <!-- Question Prompt -->
+            <h3 id="gp-question-text" class="text-base sm:text-lg font-bold text-white leading-snug mb-5">
+              Question text loads here...
+            </h3>
+
+            <!-- Dynamic Answer Input Area (MC / TF / Fill-in-the-blank) -->
+            <div id="gp-answer-area" class="space-y-2.5">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Next Question Action Row (shown after answering) -->
+            <div id="gp-next-row" class="hidden mt-5 pt-4 border-t border-sky-400/30 flex justify-end">
+              <button id="btn-next-question" type="button" class="pixel-btn pixel-btn-gold px-5 py-3 text-[10px] sm:text-xs">
+                NEXT QUESTION &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- Barnaby the Owl Feedback Box -->
+          <div id="owl-feedback-box" class="pixel-dialogue p-4 flex items-start gap-3.5">
+            <img
+              id="gp-owl-img"
+              src="./assets/images/owl-happy.png"
+              alt="Barnaby the Owl"
+              class="w-14 h-14 sm:w-16 sm:h-16 pixel-art object-contain shrink-0 bg-blue-950/70 p-1 border-2 border-sky-300/60"
+              onerror="this.style.display='none'"
+            />
+            <div class="flex-1 min-w-0">
+              <div id="gp-owl-name" class="font-pixel text-[9px] sm:text-[10px] text-amber-300 mb-1">
+                BARNABY SAYS:
+              </div>
+              <p id="gp-owl-text" class="text-sm text-sky-100 leading-relaxed">
+                Take your time to read the parchment on the left, then select your answer!
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 5: LEVEL 5 BONUS WRITING SCROLL ("Write Your Ending")
+         =================================================================== -->
+    <section id="view-writing-scroll" class="view-hidden w-full max-w-2xl mx-auto animate-pop">
+      <div class="pixel-parchment p-6 sm:p-8">
+        <div class="flex items-center gap-3 mb-4">
+          <img
+            src="./assets/images/book-5.png"
+            alt="Mystery Grimoire"
+            class="w-14 h-14 pixel-art object-contain"
+            onerror="this.style.display='none'"
+          />
+          <div>
+            <div class="font-pixel text-[10px] text-amber-800">LEVEL 5 BONUS QUEST</div>
+            <h2 class="font-pixel text-sm sm:text-lg text-amber-950 mt-1">
+              WRITE YOUR ENDING
+            </h2>
+          </div>
+        </div>
+
+        <p class="text-sm sm:text-base text-amber-950 leading-relaxed mb-4 font-medium">
+          Case solved! You proved that <strong>Lady Mira</strong> stole the Golden Crown of Knowledge using Guard Toby's Master Key. Now write <strong>2&ndash;3 sentences in English</strong> summarizing how Lady Mira was caught and what happened next. Your ending will appear on your room's leaderboard card!
+        </p>
+
+        <textarea
+          id="input-ending-scroll"
+          rows="5"
+          maxlength="400"
+          placeholder="Example: Barnaby and the students followed the blue ink footprints straight to Lady Mira. When she showed her stained gloves, she confessed to taking the Master Key from the front desk. The Golden Crown was safely returned to the North Wing!"
+          class="w-full p-3.5 bg-amber-50 border-3 border-amber-800 text-amber-950 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-amber-600"
+        ></textarea>
+
+        <div class="flex items-center justify-between text-xs text-amber-900/80 font-semibold mt-2 mb-5">
+          <span id="ending-word-count">0 words</span>
+          <span>Optional (+50 Bonus Mana when written!)</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button id="btn-save-ending" type="button" class="pixel-btn pixel-btn-gold flex-1 py-3.5 text-[10px] sm:text-xs">
+            SEAL SCROLL &amp; FINISH
+          </button>
+          <button id="btn-skip-ending" type="button" class="pixel-btn pixel-btn-navy px-5 py-3.5 text-[10px]">
+            SKIP FOR NOW
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 6: VICTORY SCREEN & LIVE LEADERBOARD
+         =================================================================== -->
+    <section id="view-victory" class="view-hidden w-full max-w-3xl mx-auto animate-pop">
+      <div class="pixel-card-gold p-6 sm:p-8 text-center mb-6">
+        <div class="flex justify-center mb-3">
+          <img
+            src="./assets/images/icon-trophy.png"
+            alt="Victory Trophy"
+            class="w-16 h-16 sm:w-20 sm:h-20 pixel-art object-contain book-float"
+            onerror="this.style.display='none'"
+          />
+        </div>
+        <div class="font-pixel text-[10px] text-sky-300 mb-2">CONGRATULATIONS, MASTER SCHOLAR!</div>
+        <h2 class="font-pixel text-xl sm:text-2xl text-amber-300 mb-3">
+          ALL 5 BOOKS COMPLETED!
+        </h2>
+        <p class="text-sky-100 text-sm sm:text-base mb-5">
+          You earned a total of
+          <span id="victory-total-score" class="font-pixel text-amber-300 text-base sm:text-lg mx-1">0</span>
+          Mana Crystals across the Magic Library!
+        </p>
+
+        <!-- Player's Ending Scroll Preview -->
+        <div id="victory-ending-preview" class="hidden pixel-parchment p-4 text-left mb-5">
+          <div class="font-pixel text-[9px] text-amber-900 mb-1.5">YOUR MYSTERY ENDING SCROLL:</div>
+          <p id="victory-ending-text" class="text-sm text-amber-950 italic leading-relaxed"></p>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3">
+          <button id="btn-victory-to-map" type="button" class="pixel-btn pixel-btn-cyan px-5 py-3 text-[10px]">
+            RETURN TO MAP
+          </button>
+          <button id="btn-victory-new-game" type="button" class="pixel-btn pixel-btn-navy px-5 py-3 text-[10px]">
+            HOME LOBBY
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Room Leaderboard on Victory Screen -->
+      <div class="pixel-card p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2">
+            <img
+              src="./assets/images/icon-trophy.png"
+              alt="Trophy"
+              class="w-6 h-6 pixel-art"
+              onerror="this.style.display='none'"
+            />
+            <h3 class="font-pixel text-xs sm:text-sm text-amber-300">LIVE ROOM LEADERBOARD</h3>
+          </div>
+          <span id="victory-room-badge" class="font-pixel text-[9px] text-sky-300">ROOM: SOLO</span>
+        </div>
+        <div id="victory-leaderboard-list" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       MODAL / DRAWER: LIVE LEADERBOARD
+       ===================================================================== -->
+  <div id="modal-leaderboard" class="view-hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-end">
+    <div class="w-full max-w-md h-full bg-slate-900 border-l-4 border-sky-300 flex flex-col shadow-2xl">
+      <div class="p-4 bg-blue-950 border-b-2 border-sky-400/50 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <img
+            src="./assets/images/icon-trophy.png"
+            alt="Trophy"
+            class="w-6 h-6 pixel-art"
+            onerror="this.style.display='none'"
+          />
+          <div>
+            <h3 class="font-pixel text-xs text-amber-300">LIVE LEADERBOARD</h3>
+            <p id="drawer-room-info" class="text-[11px] text-sky-200 mt-0.5">Room: SOLO (1/10)</p>
+          </div>
+        </div>
+        <button id="btn-close-leaderboard" type="button" class="pixel-btn pixel-btn-navy px-2.5 py-1.5 text-[10px]">
+          X
+        </button>
+      </div>
+      <div id="drawer-leaderboard-list" class="flex-1 overflow-y-auto dark-scroll p-4 space-y-2.5">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: TEACHER PIN GATE
+       ===================================================================== -->
+  <div id="modal-teacher-pin" class="view-hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="pixel-card-gold w-full max-w-sm p-6 animate-pop">
+      <h3 class="font-pixel text-xs sm:text-sm text-amber-300 mb-2">TEACHER / ADMIN ACCESS</h3>
+      <p class="text-xs sm:text-sm text-sky-100/90 mb-4">
+        Enter the Teacher PIN to edit stories, questions, and answers. (Default PIN: <code class="text-amber-300 font-bold">1234</code>)
+      </p>
+      <input
+        id="input-teacher-pin"
+        type="password"
+        maxlength="12"
+        placeholder="Enter PIN..."
+        class="pixel-input w-full px-3.5 py-2.5 text-center font-pixel tracking-widest text-sm mb-3"
+      />
+      <div id="pin-error" class="hidden text-xs text-red-300 font-semibold mb-3">
+        Incorrect PIN. Please try again.
+      </div>
+      <div class="flex gap-2.5">
+        <button id="btn-submit-pin" type="button" class="pixel-btn pixel-btn-gold flex-1 py-2.5 text-[10px]">
+          UNLOCK
+        </button>
+        <button id="btn-cancel-pin" type="button" class="pixel-btn pixel-btn-navy px-4 py-2.5 text-[10px]">
+          CANCEL
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: TEACHER / ADMIN QUESTION EDITOR
+       ===================================================================== -->
+  <div id="modal-teacher-editor" class="view-hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5">
+    <div class="pixel-card w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="p-4 bg-blue-950 border-b-2 border-sky-400/50 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="font-pixel text-xs sm:text-sm text-amber-300">TEACHER / ADMIN QUESTION EDITOR</h3>
+          <p class="text-xs text-sky-200 mt-1">
+            Edit any of the 5 stories and 25 questions. Changes sync live to all active &amp; new rooms.
+          </p>
+        </div>
+        <button id="btn-close-editor" type="button" class="pixel-btn pixel-btn-navy px-3 py-2 text-[10px]">
+          CLOSE X
+        </button>
+      </div>
+
+      <!-- Toolbar: Level Tabs + Action Buttons -->
+      <div class="p-3 bg-slate-900 border-b border-sky-400/30 flex flex-wrap items-center justify-between gap-3">
+        <div id="editor-level-tabs" class="flex flex-wrap gap-1.5">
+          <!-- Level 1..5 tabs rendered by teacher-editor.js -->
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-editor-save" type="button" class="pixel-btn pixel-btn-gold px-3.5 py-2 text-[9px]">
+            SAVE TO CLOUD
+          </button>
+          <button id="btn-editor-export" type="button" class="pixel-btn pixel-btn-cyan px-3 py-2 text-[9px]">
+            EXPORT JSON
+          </button>
+          <label class="pixel-btn pixel-btn-navy px-3 py-2 text-[9px] cursor-pointer">
+            IMPORT JSON
+            <input id="input-editor-import" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="btn-editor-reset" type="button" class="pixel-btn pixel-btn-danger px-3 py-2 text-[9px]">
+            RESET DEFAULTS
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Toast inside Editor -->
+      <div id="editor-status-bar" class="hidden px-4 py-2 text-xs font-bold"></div>
+
+      <!-- Scrollable Editor Body -->
+      <div id="editor-body" class="flex-1 overflow-y-auto dark-scroll p-4 sm:p-5 space-y-5">
+        <!-- Level Metadata + Story + 5 Questions Form rendered dynamically -->
+      </div>
+
+      <!-- Footer: Custom PIN Setting -->
+      <div class="p-3 bg-slate-950 border-t border-sky-400/30 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2">
+          <label for="input-editor-new-pin" class="text-sky-200 font-semibold">Teacher PIN:</label>
+          <input
+            id="input-editor-new-pin"
+            type="text"
+            maxlength="12"
+            class="pixel-input px-2.5 py-1 text-xs w-28 font-pixel"
+          />
+          <button id="btn-save-pin" type="button" class="pixel-btn pixel-btn-navy px-2.5 py-1.5 text-[9px]">
+            UPDATE PIN
+          </button>
+        </div>
+        <span id="editor-storage-note" class="text-sky-300/80">
+          Sync target: Firebase Realtime Database
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOAST NOTIFICATION CONTAINER
+       ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =====================================================================
+       MODULAR JAVASCRIPT (Classic defer scripts so file:// & GitHub Pages both work 100%)
+       ===================================================================== -->
+  <script defer src="./js/default-data.js"></script>
+  <script defer src="./js/sound.js"></script>
+  <script defer src="./js/firebase-config.js"></script>
+  <script defer src="./js/teacher-editor.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
