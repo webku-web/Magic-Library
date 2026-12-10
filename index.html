@@ -172,9 +172,9 @@
           onerror="this.alt='Owl'"
         />
         <div class="text-left">
-          <div class="font-pixel text-[10px] text-amber-300 mb-1">BARNABY THE LIBRARIAN OWL</div>
+          <div class="font-pixel text-[10px] text-amber-300 mb-1">PANEY THE FRIENDLY OWL</div>
           <p class="text-xs sm:text-sm text-sky-100 leading-relaxed">
-            "Hoo-hoo! Welcome, first-year scholar! Enter your name below to create a multiplayer room (up to 10 students), join your class with a code, or practice solo."
+            "Hoo-hoo! I'm Paney! Welcome to Magic Library! Enter your name and choose how to play. Let's have fun!"
           </p>
         </div>
       </div>
@@ -711,15 +711,17 @@
       <div class="px-4 sm:px-6 py-4 bg-amber-900/95 border-b-4 border-amber-950 flex items-center justify-between gap-3">
         <div>
           <div class="font-pixel text-[9px] text-sky-300 mb-1">CELESTIA GRAMMAR &amp; READING GUIDE</div>
-          <h3 class="font-pixel text-xs sm:text-sm text-amber-300">📚 STUDY SCROLL (6 MATERI)</h3>
+          <h3 class="font-pixel text-xs sm:text-sm text-amber-300">
+            📚 STUDY SCROLL (<span id="study-scroll-count">6</span> MATERI)
+          </h3>
         </div>
         <button id="btn-close-study-scroll" type="button" class="pixel-btn pixel-btn-navy px-3 py-2 text-[10px]">
           X
         </button>
       </div>
 
-      <!-- 6 Clickable Topic Tabs -->
-      <div id="study-scroll-tabs" class="px-4 py-3 bg-amber-200/90 border-b-2 border-amber-700/40 flex flex-wrap gap-2">
+      <!-- Dynamic Horizontal-Scrolling Topic Tabs -->
+      <div id="study-scroll-tabs" class="px-4 py-3 bg-amber-200/90 border-b-2 border-amber-700/40 flex flex-nowrap items-center gap-2 overflow-x-auto parchment-scroll-x">
         <!-- Rendered dynamically by app.js -->
       </div>
 

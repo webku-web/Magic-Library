@@ -496,10 +496,18 @@
     return JSON.parse(JSON.stringify(SCRAMBLE_PRACTICE_LEVEL.questions));
   }
 
+  /**
+   * Returns a fresh deep copy of the 6 default Study Scroll (Materi) topics.
+   */
+  function cloneDefaultStudyMaterials() {
+    return JSON.parse(JSON.stringify(STUDY_SCROLL_TOPICS));
+  }
+
   ML.DEFAULT_TEACHER_PIN = DEFAULT_TEACHER_PIN;
   ML.DEFAULT_GAME_DATA = DEFAULT_GAME_DATA;
   ML.STUDY_SCROLL_TOPICS = STUDY_SCROLL_TOPICS;
   ML.SCRAMBLE_PRACTICE_LEVEL = SCRAMBLE_PRACTICE_LEVEL;
   ML.cloneDefaultGameData = cloneDefaultGameData;
   ML.cloneDefaultPracticeQuestions = cloneDefaultPracticeQuestions;
+  ML.cloneDefaultStudyMaterials = cloneDefaultStudyMaterials;
 })(window);

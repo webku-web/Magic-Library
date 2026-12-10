@@ -8,15 +8,17 @@
   const ML = (global.MagicLibrary = global.MagicLibrary || {});
 
   class TeacherEditor {
-    constructor({ getCurrentData, getCurrentPracticeQuestions, onDataSaved, showToast }) {
+    constructor({ getCurrentData, getCurrentPracticeQuestions, getCurrentStudyMaterials, onDataSaved, showToast }) {
       this.getCurrentData = getCurrentData;
       this.getCurrentPracticeQuestions = getCurrentPracticeQuestions;
+      this.getCurrentStudyMaterials = getCurrentStudyMaterials;
       this.onDataSaved = onDataSaved;
       this.showToast = showToast;
 
       this.draftData = null;
       this.draftPracticeQuestions = [];
-      this.activeTab = 0; // 0..4 for Levels 1-5, or 'practice' for Quick Practice (Susun Kalimat)
+      this.draftStudyMaterials = [];
+      this.activeTab = 0; // 0..4 for Levels 1-5, 'practice' for Quick Practice, 'study' for Study Scroll (Materi)
 
       // DOM elements
       this.pinModal = document.getElementById('modal-teacher-pin');
@@ -111,6 +113,10 @@
         ? this.getCurrentPracticeQuestions()
         : ML.cloneDefaultPracticeQuestions();
       this.draftPracticeQuestions = JSON.parse(JSON.stringify(currentPractice));
+      const currentStudy = this.getCurrentStudyMaterials
+        ? this.getCurrentStudyMaterials()
+        : ML.cloneDefaultStudyMaterials();
+      this.draftStudyMaterials = JSON.parse(JSON.stringify(currentStudy));
       this.activeTab = 0;
       this.newPinInput.value = currentPin;
       this._hideStatus();
@@ -119,7 +125,8 @@
       const saveBtn = document.getElementById('btn-editor-save');
       if (mode === 'firebase') {
         saveBtn.textContent = 'SAVE TO CLOUD (FIREBASE)';
-        this.storageNote.textContent = 'Sync target: Firebase Realtime Database (questions/ & practiceQuestions/)';
+        this.storageNote.textContent =
+          'Sync target: Firebase RTDB (questions/, practiceQuestions/, studyMaterials/)';
       } else {
         saveBtn.textContent = 'SAVE CHANGES (LOCAL)';
         this.storageNote.textContent = 'Sync target: Local Mode (Offline Ready — saved in localStorage)';
@@ -183,14 +190,154 @@
         this._renderActiveTabForm();
       });
       this.tabsContainer.appendChild(practiceBtn);
+
+      // Dedicated Study Scroll (Materi) Tab
+      const studyBtn = document.createElement('button');
+      studyBtn.type = 'button';
+      const isStudyActive = this.activeTab === 'study';
+      studyBtn.className = isStudyActive
+        ? 'pixel-btn pixel-btn-gold px-3 py-2 text-[9px]'
+        : 'pixel-btn pixel-btn-cyan px-3 py-2 text-[9px]';
+      studyBtn.textContent = `STUDY SCROLL (${this.draftStudyMaterials.length})`;
+      studyBtn.title = 'Study Scroll (Materi)';
+      studyBtn.addEventListener('click', () => {
+        global.playSound('click');
+        this._syncCurrentFormToDraft();
+        this.activeTab = 'study';
+        this._renderTabs();
+        this._renderActiveTabForm();
+      });
+      this.tabsContainer.appendChild(studyBtn);
     }
 
     _renderActiveTabForm() {
       if (this.activeTab === 'practice') {
         this._renderPracticeEditorForm();
+      } else if (this.activeTab === 'study') {
+        this._renderStudyMaterialsEditorForm();
       } else {
         this._renderActiveLevelForm();
       }
+    }
+
+    _renderStudyMaterialsEditorForm() {
+      const container = this.bodyContainer;
+      container.innerHTML = '';
+
+      const headerCard = document.createElement('div');
+      headerCard.className =
+        'bg-slate-900/90 border-2 border-amber-400/70 p-4 flex flex-wrap items-center justify-between gap-3';
+      headerCard.innerHTML = `
+        <div>
+          <div class="font-pixel text-[10px] text-amber-300 mb-1">
+            STUDY SCROLL (MATERI) — ${this.draftStudyMaterials.length} TOPICS
+          </div>
+          <p class="text-xs text-sky-200/90">
+            Synced to Firebase under <code class="text-amber-300">studyMaterials/</code>. Add, edit, or delete grammar &amp; reading topics freely.
+          </p>
+        </div>
+        <button id="btn-add-study-topic" type="button" class="pixel-btn pixel-btn-gold px-3.5 py-2 text-[9px]">
+          + TAMBAH MATERI BARU
+        </button>
+      `;
+      container.appendChild(headerCard);
+
+      headerCard.querySelector('#btn-add-study-topic').addEventListener('click', () => {
+        global.playSound('click');
+        this._syncCurrentFormToDraft();
+        const nextNum = this.draftStudyMaterials.length + 1;
+        this.draftStudyMaterials.push({
+          id: Date.now(),
+          shortTitle: `${nextNum}. New Topic`,
+          title: `${nextNum}. New Topic`,
+          explanation: '',
+          patterns: [],
+          examples: []
+        });
+        this._renderTabs();
+        this._renderStudyMaterialsEditorForm();
+        container.scrollTop = container.scrollHeight;
+      });
+
+      this.draftStudyMaterials.forEach((topic, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900/80 border-2 border-blue-700/80 p-4 space-y-3';
+        card.dataset.studyIndex = String(idx);
+
+        const patternsText = Array.isArray(topic.patterns) ? topic.patterns.join(' | ') : '';
+        const examplesText = Array.isArray(topic.examples) ? topic.examples.join('\n') : '';
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-pixel text-[10px] text-sky-300">MATERI #${idx + 1}</span>
+            <button type="button" class="btn-delete-study-topic pixel-btn pixel-btn-danger px-2.5 py-1 text-[8px]">
+              HAPUS MATERI
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-amber-300 mb-1">Topic Title (Judul Materi)</label>
+            <input
+              type="text"
+              class="ed-st-title pixel-input w-full px-3 py-2 text-sm"
+              placeholder="e.g. 7. Describing People"
+              value="${this._escapeAttr(topic.title || '')}"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-sky-200 mb-1">Explanation / Penjelasan</label>
+            <textarea
+              rows="2"
+              class="ed-st-explanation pixel-input w-full px-3 py-2 text-sm leading-relaxed"
+              placeholder="Explain when and how to use this topic..."
+            >${this._escapeHtml(topic.explanation || '')}</textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-sky-200 mb-1">
+              Sentence Patterns / Pola Kalimat <span class="text-sky-400 font-normal">(separate multiple patterns with <code class="text-amber-300">|</code> or comma)</span>
+            </label>
+            <input
+              type="text"
+              class="ed-st-patterns pixel-input w-full px-3 py-2 text-sm"
+              placeholder="e.g. He is tall. | She has long hair."
+              value="${this._escapeAttr(patternsText)}"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-sky-200 mb-1">
+              Examples / Contoh Kalimat <span class="text-sky-400 font-normal">(one example per line)</span>
+            </label>
+            <textarea
+              rows="3"
+              class="ed-st-examples pixel-input w-full px-3 py-2 text-sm leading-relaxed"
+              placeholder="Enter one example sentence per line..."
+            >${this._escapeHtml(examplesText)}</textarea>
+          </div>
+        `;
+
+        card.querySelector('.btn-delete-study-topic').addEventListener('click', () => {
+          if (this.draftStudyMaterials.length <= 1) {
+            global.playSound('wrong');
+            this._showStatus('At least 1 Study Scroll topic must remain.', true);
+            return;
+          }
+          const confirmed = global.confirm(
+            `Hapus materi "${topic.title || `Materi #${idx + 1}`}"?`
+          );
+          if (!confirmed) return;
+
+          global.playSound('click');
+          this._syncCurrentFormToDraft();
+          this.draftStudyMaterials.splice(idx, 1);
+          this._renderTabs();
+          this._renderStudyMaterialsEditorForm();
+        });
+
+        container.appendChild(card);
+      });
     }
 
     _renderPracticeEditorForm() {
@@ -498,6 +645,40 @@
         return;
       }
 
+      if (this.activeTab === 'study') {
+        const sCards = this.bodyContainer.querySelectorAll('[data-study-index]');
+        if (sCards.length > 0) {
+          this.draftStudyMaterials = Array.from(sCards).map((card, idx) => {
+            const existing = this.draftStudyMaterials[idx] || {};
+            const title = card.querySelector('.ed-st-title').value.trim();
+            const explanation = card.querySelector('.ed-st-explanation').value.trim();
+            const patternsRaw = card.querySelector('.ed-st-patterns').value.trim();
+            const examplesRaw = card.querySelector('.ed-st-examples').value;
+
+            // Split patterns by '|' first; if no '|' present, fall back to comma
+            const patterns = patternsRaw
+              ? (patternsRaw.includes('|') ? patternsRaw.split('|') : patternsRaw.split(','))
+                  .map((p) => p.trim())
+                  .filter(Boolean)
+              : [];
+            const examples = examplesRaw
+              .split('\n')
+              .map((line) => line.trim())
+              .filter(Boolean);
+
+            return {
+              id: existing.id || idx + 1,
+              shortTitle: title || `Materi ${idx + 1}`,
+              title: title || `Materi ${idx + 1}`,
+              explanation,
+              patterns,
+              examples
+            };
+          });
+        }
+        return;
+      }
+
       if (!this.draftData) return;
       const level = this.draftData.levels[this.activeTab];
 
@@ -564,21 +745,29 @@
         this._showStatus('Quick Practice must have at least 1 sentence with a Target English Sentence.', true);
         return;
       }
+      const validStudy = this.draftStudyMaterials.filter((st) => String(st.title || '').trim().length > 0);
+      if (validStudy.length === 0) {
+        global.playSound('wrong');
+        this._showStatus('Study Scroll must have at least 1 topic with a Title.', true);
+        return;
+      }
       this.draftPracticeQuestions = validPractice;
+      this.draftStudyMaterials = validStudy;
 
       try {
         const [res] = await Promise.all([
           ML.dbLayer.saveGameContent(this.draftData),
-          ML.dbLayer.savePracticeQuestions(this.draftPracticeQuestions)
+          ML.dbLayer.savePracticeQuestions(this.draftPracticeQuestions),
+          ML.dbLayer.saveStudyMaterials(this.draftStudyMaterials)
         ]);
         global.playSound('levelup');
         const targetLabel = res.mode === 'firebase' ? 'Firebase Cloud' : 'Local Storage';
         this._showStatus(
-          `Saved 5 levels (25 questions) & ${this.draftPracticeQuestions.length} Quick Practice sentences to ${targetLabel}!`
+          `Saved 5 levels, ${this.draftPracticeQuestions.length} Quick Practice sentences & ${this.draftStudyMaterials.length} Study Scroll topics to ${targetLabel}!`
         );
-        this.onDataSaved(this.draftData, this.draftPracticeQuestions);
+        this.onDataSaved(this.draftData, this.draftPracticeQuestions, this.draftStudyMaterials);
         this._renderTabs();
-        this.showToast(`All questions & Quick Practice saved to ${targetLabel}!`);
+        this.showToast(`All levels, Quick Practice & Study Scroll saved to ${targetLabel}!`);
       } catch (err) {
         global.playSound('wrong');
         this._showStatus(`Save failed: ${err.message}`, true);
@@ -587,22 +776,24 @@
 
     async _handleResetDefaults() {
       const confirmed = global.confirm(
-        'Reset all 5 stories, 25 questions, and the 7 Quick Practice sentences back to defaults?'
+        'Reset all 5 stories, 25 questions, 7 Quick Practice sentences, and 6 Study Scroll topics back to defaults?'
       );
       if (!confirmed) return;
 
       this.draftData = ML.cloneDefaultGameData();
       this.draftPracticeQuestions = ML.cloneDefaultPracticeQuestions();
+      this.draftStudyMaterials = ML.cloneDefaultStudyMaterials();
       this._renderTabs();
       this._renderActiveTabForm();
       try {
         await Promise.all([
           ML.dbLayer.saveGameContent(this.draftData),
-          ML.dbLayer.savePracticeQuestions(this.draftPracticeQuestions)
+          ML.dbLayer.savePracticeQuestions(this.draftPracticeQuestions),
+          ML.dbLayer.saveStudyMaterials(this.draftStudyMaterials)
         ]);
         global.playSound('correct');
-        this._showStatus('Restored default 5 stories, 25 questions, and 7 Quick Practice sentences!');
-        this.onDataSaved(this.draftData, this.draftPracticeQuestions);
+        this._showStatus('Restored default 5 stories, 25 questions, 7 Quick Practice & 6 Study Scroll topics!');
+        this.onDataSaved(this.draftData, this.draftPracticeQuestions, this.draftStudyMaterials);
       } catch (err) {
         this._showStatus(`Reset locally, but cloud sync failed: ${err.message}`, true);
       }
@@ -611,7 +802,8 @@
     _handleExportJson() {
       this._syncCurrentFormToDraft();
       const exportPayload = Object.assign({}, this.draftData, {
-        practiceQuestions: this.draftPracticeQuestions
+        practiceQuestions: this.draftPracticeQuestions,
+        studyMaterials: this.draftStudyMaterials
       });
       const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
         type: 'application/json'
@@ -619,13 +811,13 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'magic-library-questions.json';
+      a.download = 'magic-library-backup.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
       global.playSound('click');
-      this._showStatus('Exported magic-library-questions.json (includes Quick Practice)!');
+      this._showStatus('Exported magic-library-backup.json (includes Levels, Quick Practice & Study Scroll)!');
     }
 
     _handleImportJson(event) {
@@ -646,11 +838,14 @@
           if (Array.isArray(parsed.practiceQuestions) && parsed.practiceQuestions.length > 0) {
             this.draftPracticeQuestions = parsed.practiceQuestions;
           }
+          if (Array.isArray(parsed.studyMaterials) && parsed.studyMaterials.length > 0) {
+            this.draftStudyMaterials = parsed.studyMaterials;
+          }
           this.activeTab = 0;
           this._renderTabs();
           this._renderActiveTabForm();
           global.playSound('correct');
-          this._showStatus('Imported JSON into editor! Click "SAVE" to publish.');
+          this._showStatus('Imported JSON backup into editor! Click "SAVE" to publish.');
         } catch (err) {
           global.playSound('wrong');
           this._showStatus(`Invalid JSON file: ${err.message}`, true);

@@ -501,17 +501,32 @@ img.pixel-art {
     0 3px 0 0 #78350F;
 }
 
-/* Study Scroll Active Tab */
+/* Study Scroll Active Tab & Horizontal Scrollbar */
+.parchment-scroll-x::-webkit-scrollbar {
+  height: 8px;
+}
+
+.parchment-scroll-x::-webkit-scrollbar-track {
+  background: #FDE68A;
+}
+
+.parchment-scroll-x::-webkit-scrollbar-thumb {
+  background: #B45309;
+  border: 1px solid #FDE68A;
+}
+
 .study-tab-btn {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 800;
   font-size: 0.78rem;
-  padding: 0.45rem 0.75rem;
+  padding: 0.45rem 0.8rem;
   border: 2px solid #78350F;
   background: #FEF9C3;
   color: #451A03;
   box-shadow: 0 2px 0 0 #78350F;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: transform 0.08s ease, background-color 0.12s ease;
 }
 

@@ -13,6 +13,7 @@
   const state = {
     gameData: null,
     practiceQuestions: [],
+    studyMaterials: [],
     playerName: '',
     playerId: null,
     roomCode: null, // 'SOLO' or 6-char room code
@@ -57,6 +58,7 @@
   function bootstrap() {
     state.gameData = ML.cloneDefaultGameData();
     state.practiceQuestions = ML.cloneDefaultPracticeQuestions();
+    state.studyMaterials = ML.cloneDefaultStudyMaterials();
 
     views = {
       lobby: document.getElementById('view-lobby'),
@@ -77,10 +79,15 @@
     teacherEditorInstance = new ML.TeacherEditor({
       getCurrentData: () => state.gameData,
       getCurrentPracticeQuestions: () => state.practiceQuestions,
-      onDataSaved: (newData, newPracticeQuestions) => {
+      getCurrentStudyMaterials: () => state.studyMaterials,
+      onDataSaved: (newData, newPracticeQuestions, newStudyMaterials) => {
         state.gameData = newData;
         if (Array.isArray(newPracticeQuestions) && newPracticeQuestions.length > 0) {
           state.practiceQuestions = newPracticeQuestions;
+        }
+        if (Array.isArray(newStudyMaterials) && newStudyMaterials.length > 0) {
+          state.studyMaterials = newStudyMaterials;
+          refreshStudyScrollIfOpen();
         }
         refreshActiveViewsAfterContentUpdate();
       },
@@ -126,6 +133,12 @@
         }
         renderCurrentQuestion(false);
       }
+    });
+
+    // Subscribe to live cloud/local Study Scroll (Materi) topics
+    ML.dbLayer.subscribeStudyMaterials((topics) => {
+      state.studyMaterials = topics;
+      refreshStudyScrollIfOpen();
     });
   }
 
@@ -755,10 +768,33 @@
   }
 
   // ==========================================================================
-  // STUDY SCROLL (6 MATERI) MODAL
+  // STUDY SCROLL (DYNAMIC MATERI) MODAL
   // ==========================================================================
+  function getLiveStudyMaterials() {
+    return Array.isArray(state.studyMaterials) && state.studyMaterials.length > 0
+      ? state.studyMaterials
+      : ML.cloneDefaultStudyMaterials();
+  }
+
+  function refreshStudyScrollIfOpen() {
+    const modal = document.getElementById('modal-study-scroll');
+    const countEl = document.getElementById('study-scroll-count');
+    const topics = getLiveStudyMaterials();
+    if (countEl) countEl.textContent = String(topics.length);
+    if (modal && !modal.classList.contains('view-hidden')) {
+      if (state.activeStudyTopicIndex >= topics.length) {
+        state.activeStudyTopicIndex = 0;
+      }
+      renderStudyScrollTabs();
+      renderStudyScrollContent();
+    }
+  }
+
   function openStudyScroll(topicIndex = state.activeStudyTopicIndex) {
-    state.activeStudyTopicIndex = topicIndex;
+    const topics = getLiveStudyMaterials();
+    state.activeStudyTopicIndex = Math.max(0, Math.min(topicIndex, topics.length - 1));
+    const countEl = document.getElementById('study-scroll-count');
+    if (countEl) countEl.textContent = String(topics.length);
     renderStudyScrollTabs();
     renderStudyScrollContent();
     const modal = document.getElementById('modal-study-scroll');
@@ -773,14 +809,14 @@
   function renderStudyScrollTabs() {
     const container = document.getElementById('study-scroll-tabs');
     if (!container) return;
-    const topics = ML.STUDY_SCROLL_TOPICS || [];
+    const topics = getLiveStudyMaterials();
     container.innerHTML = '';
 
     topics.forEach((topic, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `study-tab-btn ${idx === state.activeStudyTopicIndex ? 'study-tab-active' : ''}`;
-      btn.textContent = topic.shortTitle;
+      btn.textContent = topic.shortTitle || topic.title || `Materi ${idx + 1}`;
       btn.addEventListener('click', () => {
         global.playSound('click');
         state.activeStudyTopicIndex = idx;
@@ -794,15 +830,18 @@
   function renderStudyScrollContent() {
     const container = document.getElementById('study-scroll-content');
     if (!container) return;
-    const topics = ML.STUDY_SCROLL_TOPICS || [];
+    const topics = getLiveStudyMaterials();
     const topic = topics[state.activeStudyTopicIndex];
     if (!topic) return;
+
+    const patterns = Array.isArray(topic.patterns) ? topic.patterns : [];
+    const examples = Array.isArray(topic.examples) ? topic.examples : [];
 
     container.innerHTML = `
       <div class="space-y-4 animate-pop">
         <div>
           <span class="font-pixel text-[9px] px-2.5 py-1 bg-amber-900 text-amber-200 inline-block mb-2">
-            MATERI ${topic.id} OF ${topics.length}
+            MATERI ${state.activeStudyTopicIndex + 1} OF ${topics.length}
           </span>
           <h4 class="font-pixel text-sm sm:text-base text-amber-950 leading-relaxed">
             ${escapeHtml(topic.title)}
@@ -816,36 +855,44 @@
           </p>
         </div>
 
-        <div class="p-4 bg-blue-950 text-sky-100 border-3 border-amber-500">
-          <div class="font-pixel text-[9px] text-amber-300 mb-2.5">POLA KALIMAT (SENTENCE PATTERN)</div>
-          <div class="flex flex-wrap gap-2">
-            ${topic.patterns
-              .map(
-                (pat) => `
-              <span class="px-3 py-1.5 bg-slate-900 border-2 border-sky-300 text-amber-200 text-xs sm:text-sm font-bold">
-                ${escapeHtml(pat)}
-              </span>
-            `
-              )
-              .join('')}
-          </div>
-        </div>
+        ${
+          patterns.length > 0
+            ? `<div class="p-4 bg-blue-950 text-sky-100 border-3 border-amber-500">
+                <div class="font-pixel text-[9px] text-amber-300 mb-2.5">POLA KALIMAT (SENTENCE PATTERN)</div>
+                <div class="flex flex-wrap gap-2">
+                  ${patterns
+                    .map(
+                      (pat) => `
+                    <code class="px-3 py-1.5 bg-slate-900 border-2 border-sky-300 text-amber-200 text-xs sm:text-sm font-bold">
+                      ${escapeHtml(pat)}
+                    </code>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>`
+            : ''
+        }
 
-        <div class="p-4 bg-amber-50/90 border-2 border-amber-700/50">
-          <div class="font-pixel text-[9px] text-amber-800 mb-2.5">CONTOH KALIMAT (EXAMPLES)</div>
-          <ul class="space-y-2">
-            ${topic.examples
-              .map(
-                (ex) => `
-              <li class="flex items-start gap-2.5 text-sm sm:text-base text-amber-950 font-medium">
-                <span class="text-amber-700 font-bold mt-0.5">&#9733;</span>
-                <span>"${escapeHtml(ex)}"</span>
-              </li>
-            `
-              )
-              .join('')}
-          </ul>
-        </div>
+        ${
+          examples.length > 0
+            ? `<div class="p-4 bg-amber-50/90 border-2 border-amber-700/50">
+                <div class="font-pixel text-[9px] text-amber-800 mb-2.5">CONTOH KALIMAT (EXAMPLES)</div>
+                <ul class="space-y-2">
+                  ${examples
+                    .map(
+                      (ex) => `
+                    <li class="flex items-start gap-2.5 text-sm sm:text-base text-amber-950 font-medium">
+                      <span class="text-amber-700 font-bold mt-0.5">&#9733;</span>
+                      <span>"${escapeHtml(ex)}"</span>
+                    </li>
+                  `
+                    )
+                    .join('')}
+                </ul>
+              </div>`
+            : ''
+        }
       </div>
     `;
   }

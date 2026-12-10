@@ -36,6 +36,7 @@
   // LocalStorage keys
   const LS_CONTENT_KEY = 'magic_library_content_v1';
   const LS_PRACTICE_KEY = 'magic_library_practice_questions_v1';
+  const LS_STUDY_KEY = 'magic_library_study_materials_v1';
   const LS_PIN_KEY = 'magic_library_teacher_pin_v1';
   const LS_ROOMS_KEY = 'magic_library_rooms_v1';
 
@@ -45,6 +46,7 @@
   let fb = null;
   const localContentListeners = new Set();
   const localPracticeListeners = new Set();
+  const localStudyListeners = new Set();
   const localRoomListeners = new Map();
   let storageListenerBound = false;
 
@@ -97,6 +99,10 @@
       if (event.key === LS_PRACTICE_KEY) {
         const practiceList = readLocalPracticeQuestions();
         localPracticeListeners.forEach((cb) => cb(practiceList));
+      }
+      if (event.key === LS_STUDY_KEY) {
+        const studyList = readLocalStudyMaterials();
+        localStudyListeners.forEach((cb) => cb(studyList));
       }
       if (event.key === LS_ROOMS_KEY) {
         const rooms = readLocalRooms();
@@ -204,6 +210,26 @@
       localStorage.setItem(LS_PRACTICE_KEY, JSON.stringify(list));
     } catch (_) {}
     localPracticeListeners.forEach((cb) => cb(list));
+  }
+
+  function readLocalStudyMaterials() {
+    try {
+      const raw = localStorage.getItem(LS_STUDY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return normalizeStudyMaterials(parsed);
+        }
+      }
+    } catch (_) {}
+    return ML.cloneDefaultStudyMaterials();
+  }
+
+  function writeLocalStudyMaterials(list) {
+    try {
+      localStorage.setItem(LS_STUDY_KEY, JSON.stringify(list));
+    } catch (_) {}
+    localStudyListeners.forEach((cb) => cb(list));
   }
 
   function readLocalRooms() {
@@ -403,6 +429,92 @@
       try {
         const practiceRef = fb.ref(db, 'practiceQuestions');
         await withTimeout(fb.set(practiceRef, normalized), FIREBASE_TIMEOUT_MS);
+        return { mode: 'firebase' };
+      } catch (err) {
+        switchToLocalFallback(err.message);
+        return { mode: 'local', fallback: true };
+      }
+    }
+
+    return { mode: 'local' };
+  }
+
+  // ==========================================================================
+  // STUDY SCROLL (MATERI) SYNC — Firebase path: studyMaterials/
+  // ==========================================================================
+  function normalizeStudyMaterials(raw) {
+    if (!raw) return ML.cloneDefaultStudyMaterials();
+    const arr = Array.isArray(raw) ? raw : Object.values(raw);
+    const cleaned = arr
+      .filter((item) => item && String(item.title || '').trim().length > 0)
+      .map((item, idx) => {
+        const patternsArr = Array.isArray(item.patterns)
+          ? item.patterns
+          : item.patterns
+            ? Object.values(item.patterns)
+            : [];
+        const examplesArr = Array.isArray(item.examples)
+          ? item.examples
+          : item.examples
+            ? Object.values(item.examples)
+            : [];
+        const cleanTitle = String(item.title || `Topic ${idx + 1}`).trim();
+        return {
+          id: item.id || idx + 1,
+          shortTitle: String(item.shortTitle || cleanTitle).trim(),
+          title: cleanTitle,
+          explanation: String(item.explanation || '').trim(),
+          patterns: patternsArr.map((p) => String(p || '').trim()).filter(Boolean),
+          examples: examplesArr.map((ex) => String(ex || '').trim()).filter(Boolean)
+        };
+      });
+
+    return cleaned.length > 0 ? cleaned : ML.cloneDefaultStudyMaterials();
+  }
+
+  function subscribeStudyMaterials(callback) {
+    callback(readLocalStudyMaterials());
+
+    if (storageMode === 'firebase' && db && fb) {
+      try {
+        const studyRef = fb.ref(db, 'studyMaterials');
+        const unsub = fb.onValue(
+          studyRef,
+          (snapshot) => {
+            if (snapshot.exists()) {
+              const normalized = normalizeStudyMaterials(snapshot.val());
+              try {
+                localStorage.setItem(LS_STUDY_KEY, JSON.stringify(normalized));
+              } catch (_) {}
+              callback(normalized);
+            } else {
+              const defaults = ML.cloneDefaultStudyMaterials();
+              fb.set(studyRef, defaults).catch(() => {});
+              callback(defaults);
+            }
+          },
+          (err) => {
+            console.warn('[Magic Library] Study materials listener fallback:', err);
+          }
+        );
+        return unsub;
+      } catch (err) {
+        switchToLocalFallback(err.message);
+      }
+    }
+
+    localStudyListeners.add(callback);
+    return () => localStudyListeners.delete(callback);
+  }
+
+  async function saveStudyMaterials(topicsArray) {
+    const normalized = normalizeStudyMaterials(topicsArray);
+    writeLocalStudyMaterials(normalized);
+
+    if (storageMode === 'firebase' && db && fb) {
+      try {
+        const studyRef = fb.ref(db, 'studyMaterials');
+        await withTimeout(fb.set(studyRef, normalized), FIREBASE_TIMEOUT_MS);
         return { mode: 'firebase' };
       } catch (err) {
         switchToLocalFallback(err.message);
@@ -657,6 +769,8 @@
     saveGameContent,
     subscribePracticeQuestions,
     savePracticeQuestions,
+    subscribeStudyMaterials,
+    saveStudyMaterials,
     getTeacherPin,
     saveTeacherPin,
     createRoom,
